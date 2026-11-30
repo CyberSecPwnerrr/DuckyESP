@@ -31,14 +31,9 @@
 ## Demo
 
 <div align="center">
-  <a href="./assets/Demo.mp4">
-    <img src="https://img.shields.io/badge/Watch%20Demo%20Video-assets%2FDemo.mp4-0969DA?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo Video">
-  </a>
-  <a href="https://cybersecpwnerrr.github.io/DuckyESP/webflasher/#demo">
-    <img src="https://img.shields.io/badge/Watch%20on%20Website-Web%20Flasher%20Demo-8957E5?style=for-the-badge" alt="Watch on Website">
-  </a>
+  <img src="./assets/Demo.gif" alt="DuckyESP Demo" width="720">
   <br>
-  <sub>Direct file: <a href="./assets/Demo.mp4">assets/Demo.mp4</a> (GitHub strips inline <code>&lt;video&gt;</code> tags in READMEs unless uploaded via the GitHub web editor, so click above to play it directly or watch it inline on the website.)</sub>
+  <sub>Full 1080p video: <a href="./assets/Demo.mp4">assets/Demo.mp4</a> | <a href="https://cybersecpwnerrr.github.io/DuckyESP/webflasher/#demo">Watch on Website</a></sub>
 </div>
 
 ---
