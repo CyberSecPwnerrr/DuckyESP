@@ -1,0 +1,8 @@
+{
+  "tag": "v1.0.0",
+  "files": {
+    "bootloader.bin": 20224,
+    "partitions.bin": 3072,
+    "firmware-esp32s3.bin": 701760
+  }
+}

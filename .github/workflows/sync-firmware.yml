@@ -1,0 +1,35 @@
+name: Sync web flasher firmware
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download latest release firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p webflasher/firmware
+          gh release download --repo "$GITHUB_REPOSITORY" \
+            --pattern bootloader.bin \
+            --pattern partitions.bin \
+            --pattern firmware-esp32s3.bin \
+            --dir webflasher/firmware --clobber
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          cd webflasher/firmware
+          printf '{\n  "tag": "%s",\n  "files": {\n    "bootloader.bin": %s,\n    "partitions.bin": %s,\n    "firmware-esp32s3.bin": %s\n  }\n}\n' \
+            "$TAG" "$(stat -c%s bootloader.bin)" "$(stat -c%s partitions.bin)" "$(stat -c%s firmware-esp32s3.bin)" > manifest.json
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add webflasher/firmware
+          git diff --cached --quiet || (git commit -m "Sync web flasher firmware" && git push)

@@ -5,11 +5,19 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-ESP32--S3-red.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/USB-Native%20HID-blue.svg" alt="USB Native HID">
-  <img src="https://img.shields.io/badge/Bluetooth-BLE%20HID%20Keyboard-orange.svg" alt="BLE Keyboard">
-  <img src="https://img.shields.io/badge/Android-Companion%20App-green.svg" alt="Android App">
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey.svg" alt="License">
+  <a href="https://github.com/CyberSecPwnerrr/DuckyESP/stargazers"><img src="https://img.shields.io/github/stars/CyberSecPwnerrr/DuckyESP?style=flat-square&logo=github" alt="GitHub Stars"></a>
+  <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><img src="https://img.shields.io/github/downloads/CyberSecPwnerrr/DuckyESP/total?style=flat-square&logo=github" alt="Total Downloads"></a>
+  <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest"><img src="https://img.shields.io/github/v/release/CyberSecPwnerrr/DuckyESP?style=flat-square" alt="Latest Release"></a>
+  <a href="https://github.com/CyberSecPwnerrr/DuckyESP/network/members"><img src="https://img.shields.io/github/forks/CyberSecPwnerrr/DuckyESP?style=flat-square" alt="GitHub Forks"></a>
+  <a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=flat-square" alt="GitHub Issues"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-ESP32--S3-red.svg?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/USB-Native%20HID-blue.svg?style=flat-square" alt="USB Native HID">
+  <img src="https://img.shields.io/badge/Bluetooth-BLE%20HID%20Keyboard-orange.svg?style=flat-square" alt="BLE Keyboard">
+  <img src="https://img.shields.io/badge/Android-Companion%20App-green.svg?style=flat-square" alt="Android App">
+  <img src="https://img.shields.io/badge/Web%20Flasher-Online-purple.svg?style=flat-square" alt="Web Flasher">
 </p>
 
 ---
@@ -24,9 +32,15 @@ The phone connects to the ESP32-S3 over encrypted Bluetooth Low Energy (BLE) to 
 
 ---
 
-## Ready-to-Use Releases
+## Ready-to-Use Web Flasher & Releases
 
-Pre-compiled binaries are included directly in the [`releases/`](./releases) directory:
+### ⚡ One-Click Online Web Flasher
+Flash your ESP32-S3 directly from your browser (Chrome, Edge, or Opera) without installing Python or Arduino IDE:
+
+👉 **[Launch DuckyESP Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/)**
+
+### 📦 Release Binaries
+Pre-compiled binaries are available on the [Releases page](https://github.com/CyberSecPwnerrr/DuckyESP/releases) and in [`releases/`](./releases):
 
 | Component | File Path | Description |
 | :--- | :--- | :--- |
@@ -76,21 +90,12 @@ Pre-compiled binaries are included directly in the [`releases/`](./releases) dir
 
 ### 1. Flash the ESP32-S3 Firmware
 
-#### Option A: One-Click Python Flasher (Recommended)
-Connect your ESP32-S3 via the UART port, then run:
-
-```bash
-python flash_firmware.py
-```
-
-- Select your board's COM port in the graphical interface.
-- Click **Compile and flash**.
-- Click **Show PIN (serial monitor)** to read your 6-digit device pairing PIN.
-
-*CLI shortcut:*
-```bash
-python flash_firmware.py --port COM5
-```
+#### Option A: Online Web Flasher (Recommended)
+1. Open **[https://cybersecpwnerrr.github.io/DuckyESP/webflasher/](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/)** in Google Chrome or Microsoft Edge.
+2. Plug your ESP32-S3 into your PC via the **UART** port.
+3. Click **Connect** and select your board's serial port.
+4. Click **Flash** to install the latest firmware.
+5. Open the serial monitor in the web flasher (115200 baud) to read your 6-digit pairing PIN.
 
 #### Option B: Arduino IDE 2.x
 1. Install the **esp32 by Espressif** board package (version 3.x).
@@ -107,7 +112,7 @@ python flash_firmware.py --port COM5
 
 ### 2. Install the Android App
 
-1. Copy [`releases/DuckyESP.apk`](./releases/DuckyESP.apk) to your Android phone or install via ADB:
+1. Download [`DuckyESP.apk`](./releases/DuckyESP.apk) from [Releases](https://github.com/CyberSecPwnerrr/DuckyESP/releases) to your Android phone, or install via ADB:
    ```bash
    adb install -r releases/DuckyESP.apk
    ```
@@ -174,11 +179,13 @@ Unit tests:
 ## Repository Structure
 
 ```
-Github/
+DuckyESP/
+├── .github/workflows/    # GitHub Actions (auto-syncs release binaries to webflasher)
 ├── app/                  # Android application source code (Kotlin, Jetpack Compose)
 ├── firmware/             # ESP32-S3 firmware source code (C++ / Arduino / TinyUSB / NimBLE)
 │   ├── DuckyESP/         # Main firmware sketch and modules
 │   └── platformio.ini    # PlatformIO build configuration
+├── webflasher/           # Browser-based ESP32-S3 WebSerial flasher (GitHub Pages)
 ├── docs/                 # Technical documentation & protocol specifications
 │   └── PROTOCOL.md       # BLE GATT protocol specification
 ├── gradle/               # Gradle wrapper and dependency catalog
@@ -188,7 +195,6 @@ Github/
 │   ├── bootloader.bin    # ESP32-S3 bootloader
 │   └── partitions.bin    # ESP32-S3 partition table
 ├── tools/                # Helper tools and layout generator scripts
-├── flash_firmware.py     # Graphical and CLI firmware flashing utility
 ├── build.gradle.kts      # Android root build script
 ├── settings.gradle.kts   # Android settings script
 └── README.md             # Project documentation
