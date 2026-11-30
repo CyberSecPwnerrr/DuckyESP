@@ -20,6 +20,10 @@
   <img src="https://img.shields.io/badge/Web%20Flasher-Online-purple.svg?style=flat-square" alt="Web Flasher">
 </p>
 
+<p align="center">
+  <img src="./assets/duckyesp-plugin.gif" alt="DuckyESP Plug-In Animation" width="500">
+</p>
+
 ---
 
 ## Overview
