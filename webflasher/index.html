@@ -112,6 +112,37 @@ pre#log{background:#050505;border:1px solid #222;border-radius:8px;padding:12px;
 .ans p+p,.ans ul{margin-top:8px}.ans ul{padding-left:20px}
 .ans a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .ans code{font:13px ui-monospace,Menlo,Consolas,monospace;color:#ddd;background:#151515;padding:1px 5px;border-radius:4px}
+.sm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sm-tab{padding:9px 16px;border:1px solid #2c2c2c;border-radius:10px;font-size:14px;font-weight:700;color:var(--dim);background:rgba(255,255,255,.02);transition:border-color .2s,color .2s,background .2s}
+.sm-tab:hover{border-color:#555;color:#fff}
+.sm-tab.active{background:#fff;color:#000;border-color:#fff}
+.sm-panel[hidden]{display:none}
+.sm-editor-wrap{position:relative;display:grid;grid-template-columns:44px 1fr;border:1px solid #222;border-radius:8px;background:#050505;height:380px;overflow:hidden}
+.sm-lines{padding:12px 8px;background:#090909;border-right:1px solid #1b1b1b;color:#555;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;text-align:right;user-select:none;overflow:hidden;white-space:pre}
+.sm-code-area{position:relative;overflow:hidden}
+.sm-hl,.sm-ta{position:absolute;inset:0;width:100%;height:100%;padding:12px;margin:0;border:0;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto;word-wrap:normal}
+.sm-hl{pointer-events:none;color:#e5e5e5;z-index:1}
+.sm-ta{background:transparent;color:transparent;caret-color:#fff;resize:none;z-index:2;outline:none}
+.sm-ta::selection{background:rgba(255,255,255,.22)}
+.tok-rem{color:#6a737d;font-style:italic}
+.tok-cmd{color:#79c0ff;font-weight:700}
+.tok-mod{color:#ffb000;font-weight:700}
+.tok-key{color:#4dff88;font-weight:700}
+.tok-num{color:#d2a8ff}
+.tok-str{color:#f4f4f4}
+.tok-err{color:#ff9a9a;text-decoration:wavy underline #ff9a9a}
+.sm-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sm-issues{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:130px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.sm-issues li{padding:6px 10px;border-radius:6px;background:rgba(255,154,154,.08);border:1px solid #4a2323;color:var(--bad)}
+.sm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.sm-card{border:1px solid #262626;border-radius:12px;padding:16px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px}
+.sm-card h4{font:700 16px var(--b);color:#fff}
+.sm-card p{font-size:13px;color:var(--dim)}
+.sm-card code,.sm-table code{font:12px ui-monospace,Menlo,Consolas,monospace;color:#ddd;background:#141414;padding:2px 6px;border-radius:4px}
+.sm-card a{color:#fff;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-top:auto}
+.sm-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.sm-table th,.sm-table td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+.sm-table th{color:var(--dim);font-size:12px;border-top:0}
 footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;padding:22px var(--px);padding-bottom:max(22px,env(safe-area-inset-bottom));color:var(--dim);font-size:14px}
 footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 @media(max-width:900px){
@@ -144,6 +175,7 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 <nav id="menu">
 <a href="#home">Home</a>
 <a href="#flash">Flasher</a>
+<a href="#script-maker">DuckyESP Script Maker</a>
 <a href="#how">How it works</a>
 <a href="#faq">FAQ</a>
 <a href="https://github.com/CyberSecPwnerrr/DuckyESP" target="_blank" rel="noopener">GitHub</a>
@@ -158,6 +190,7 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 <p class="sub">Flash your ESP32-S3 from the browser. No drivers, no toolchain. The chip is verified before anything is written.</p>
 <div class="cta">
 <a class="btn primary" href="#flash">Start flashing</a>
+<a class="btn ghost" href="#script-maker">DuckyESP Script Maker</a>
 <a class="btn ghost" id="apk" href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest/download/DuckyESP.apk">Download Android app</a>
 <a class="btn ghost" href="https://github.com/CyberSecPwnerrr/DuckyESP" target="_blank" rel="noopener">Star on GitHub</a>
 </div>
@@ -201,6 +234,123 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 </dl>
 <div><div class="prog"><div class="fill" id="fill"></div></div><div class="pl"><span id="pt">Waiting</span><span id="pp">0%</span></div></div>
 <pre id="log" aria-live="polite"></pre>
+</div>
+</div>
+</div>
+</section>
+
+<div class="dotline" aria-hidden="true"></div>
+
+<section class="sec" id="script-maker">
+<div class="head">
+<h2>DuckyESP Script Maker.</h2>
+<p>Write, validate, syntax-highlight, import and export DuckyESP scripts in your browser, or browse community USB Rubber Ducky script repositories.</p>
+</div>
+<div class="sm-tabs" role="tablist" aria-label="DuckyESP Script Maker tabs">
+<button class="sm-tab active" type="button" role="tab" aria-selected="true" data-sm-tab="editor">Script Editor</button>
+<button class="sm-tab" type="button" role="tab" aria-selected="false" data-sm-tab="guide">How to Write &amp; Supported Syntax</button>
+<button class="sm-tab" type="button" role="tab" aria-selected="false" data-sm-tab="repos">GitHub Script Repos</button>
+</div>
+
+<div class="win sm-panel" id="sm-panel-editor">
+<div class="bar"><i></i><i></i><i></i><span>DuckyESP Script Maker</span><em id="sm-status" class="ok">Valid</em></div>
+<div class="body">
+<aside class="side">
+<label>File name
+<input id="sm-filename" type="text" value="my-script.txt" style="background:#0f0f0f;border:1px solid #2c2c2c;border-radius:8px;padding:10px 12px;font-size:15px;width:100%">
+</label>
+<label>Starter templates
+<select id="sm-tpl">
+<option value="">Load a starter script...</option>
+<option value="win-run">Windows: Open Notepad</option>
+<option value="win-ps">Windows: System Info (PowerShell)</option>
+<option value="mac-term">macOS: Open Terminal</option>
+<option value="linux-term">Linux: Open Terminal</option>
+<option value="combo">Key Combos &amp; Repeat Demo</option>
+</select>
+</label>
+<label>Quick insert
+<select id="sm-ins">
+<option value="">Insert command...</option>
+<option value="REM ">REM (comment)</option>
+<option value="DELAY 500">DELAY 500</option>
+<option value="STRING ">STRING ...</option>
+<option value="STRINGLN ">STRINGLN ...</option>
+<option value="REPEAT 3">REPEAT 3</option>
+<option value="ENTER">ENTER</option>
+<option value="GUI r">GUI r</option>
+<option value="CTRL-ALT DELETE">CTRL-ALT DELETE</option>
+<option value="CTRL-SHIFT ESC">CTRL-SHIFT ESC</option>
+<option value="ALT F4">ALT F4</option>
+</select>
+</label>
+<label class="mini" for="sm-import" style="justify-content:center">Import .txt / .ducky</label>
+<input id="sm-import" type="file" accept=".txt,.ducky,text/plain" hidden>
+<button class="btn primary" id="sm-export-txt" type="button">Export .txt</button>
+<button class="btn ghost" id="sm-export-ducky" type="button">Export .ducky</button>
+<button class="btn ghost" id="sm-copy" type="button">Copy script</button>
+<button class="btn ghost" id="sm-clear" type="button">Clear editor</button>
+</aside>
+<div class="main">
+<div class="note ok" id="sm-msg" role="status">Ready. Syntax is valid.</div>
+<div class="sm-editor-wrap" id="sm-drop">
+<div class="sm-lines" id="sm-lines" aria-hidden="true">1</div>
+<div class="sm-code-area">
+<pre class="sm-hl" id="sm-hl" aria-hidden="true"></pre>
+<textarea class="sm-ta" id="sm-ta" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="DuckyESP script editor">REM DuckyESP Example Script
+DELAY 1000
+GUI r
+DELAY 400
+STRINGLN notepad
+DELAY 700
+STRINGLN Hello from DuckyESP!
+REPEAT 2</textarea>
+</div>
+</div>
+<div class="pl"><span id="sm-counts">Lines: 8 / 250</span><span>Drag &amp; drop a .txt or .ducky file into the editor to import</span></div>
+<ul class="sm-issues" id="sm-issues" hidden></ul>
+</div>
+</div>
+</div>
+
+<div class="win sm-panel" id="sm-panel-guide" hidden>
+<div class="bar"><i></i><i></i><i></i><span>How to Make Your Own DuckyESP Script</span><em>Reference</em></div>
+<div class="main">
+<p style="color:var(--dim);font-size:15px">DuckyESP scripts run line by line from top to bottom. Every command keyword is uppercase. Below is everything supported by the DuckyESP firmware parser.</p>
+<h3 style="font:700 18px var(--b);margin-top:6px">1. Core Commands</h3>
+<table class="sm-table">
+<thead><tr><th>Command</th><th>Syntax</th><th>Rules &amp; Limits</th></tr></thead>
+<tbody>
+<tr><td><code>REM</code></td><td><code>REM comment text</code></td><td>Comment line, ignored when running.</td></tr>
+<tr><td><code>STRING</code></td><td><code>STRING hello world</code></td><td>Types text using the active keyboard layout (EN-US or DE-DE) without pressing Enter.</td></tr>
+<tr><td><code>STRINGLN</code></td><td><code>STRINGLN hello world</code></td><td>Types text and presses Enter afterward. Empty <code>STRINGLN</code> presses Enter.</td></tr>
+<tr><td><code>DELAY</code></td><td><code>DELAY 500</code></td><td>Waits for the specified milliseconds (<code>1</code> to <code>60000</code> ms).</td></tr>
+<tr><td><code>REPEAT</code></td><td><code>REPEAT 3</code></td><td>Repeats the previous non-comment command <code>1</code> to <code>200</code> times. Cannot be first or repeat another <code>REPEAT</code>.</td></tr>
+</tbody>
+</table>
+<h3 style="font:700 18px var(--b);margin-top:12px">2. Supported Special Keys</h3>
+<p style="color:var(--dim);font-size:14px"><code>ENTER</code> <code>ESC</code> <code>ESCAPE</code> <code>BACKSPACE</code> <code>TAB</code> <code>SPACE</code> <code>CAPSLOCK</code> <code>INSERT</code> <code>HOME</code> <code>PAGEUP</code> <code>DELETE</code> <code>DEL</code> <code>END</code> <code>PAGEDOWN</code> <code>RIGHT</code> <code>LEFT</code> <code>DOWN</code> <code>UP</code> <code>MENU</code> <code>APP</code> <code>F1</code> - <code>F12</code></p>
+<h3 style="font:700 18px var(--b);margin-top:12px">3. Modifiers &amp; Key Combos</h3>
+<p style="color:var(--dim);font-size:14px">Supported modifiers: <code>CTRL</code> <code>CONTROL</code> <code>SHIFT</code> <code>ALT</code> <code>GUI</code> <code>WINDOWS</code>. Join multiple modifiers with a hyphen <code>-</code>, followed by a space and a single character or named key.</p>
+<div class="sm-grid">
+<div class="sm-card"><h4>Single Modifier + Key</h4><p><code>GUI r</code> opens Windows Run.<br><code>ALT F4</code> closes active window.<br><code>GUI</code> presses the Windows/Command key alone.</p></div>
+<div class="sm-card"><h4>Multi-Modifier Combos</h4><p><code>CTRL-ALT DELETE</code><br><code>CTRL-SHIFT ESC</code><br><code>CTRL-ALT t</code> (Linux terminal)</p></div>
+<div class="sm-card"><h4>Script Limits</h4><p>Max <code>250</code> lines per script.<br>Max <code>512</code> bytes per line.<br>Layouts: <code>EN-US</code> and <code>DE-DE</code>.</p></div>
+</div>
+</div>
+</div>
+
+<div class="win sm-panel" id="sm-panel-repos" hidden>
+<div class="bar"><i></i><i></i><i></i><span>Community USB Rubber Ducky Script Repositories</span><em>GitHub</em></div>
+<div class="main">
+<p style="color:var(--dim);font-size:15px">You can browse these public GitHub repositories for USB Rubber Ducky and BadUSB scripts, copy any compatible script into the Script Editor tab to check syntax, and export it for DuckyESP.</p>
+<div class="sm-grid">
+<div class="sm-card"><h4>hak5/usbrubberducky-payloads</h4><p>Official Hak5 USB Rubber Ducky payload repository with hundreds of community scripts across Windows, macOS and Linux.</p><a href="https://github.com/hak5/usbrubberducky-payloads" target="_blank" rel="noopener">Open repository</a></div>
+<div class="sm-card"><h4>hak5darren/USB-Rubber-Ducky</h4><p>Classic Hak5 USB Rubber Ducky wiki, encoder resources and legacy payload examples.</p><a href="https://github.com/hak5darren/USB-Rubber-Ducky" target="_blank" rel="noopener">Open repository</a></div>
+<div class="sm-card"><h4>I-Am-Jakoby/Flipper-Zero-BadUSB</h4><p>Large collection of DuckyScript-style BadUSB payloads for Windows, macOS and Linux.</p><a href="https://github.com/I-Am-Jakoby/Flipper-Zero-BadUSB" target="_blank" rel="noopener">Open repository</a></div>
+<div class="sm-card"><h4>atomiczsec/BadUSB-Payloads</h4><p>Curated BadUSB / DuckyScript payloads categorized by OS and task.</p><a href="https://github.com/atomiczsec/BadUSB-Payloads" target="_blank" rel="noopener">Open repository</a></div>
+<div class="sm-card"><h4>0x369k/FlipperZero-BadUSB</h4><p>Collection of DuckyScript payloads ready to adapt for HID keyboard testing.</p><a href="https://github.com/0x369k/FlipperZero-BadUSB" target="_blank" rel="noopener">Open repository</a></div>
+<div class="sm-card"><h4>Compatibility Tip</h4><p>DuckyESP uses standard DuckyScript 1.0 commands (<code>REM</code>, <code>DELAY</code>, <code>STRING</code>, <code>STRINGLN</code>, <code>REPEAT</code>, modifiers with <code>-</code>). Paste any script in the Editor tab to verify compatibility before exporting.</p></div>
 </div>
 </div>
 </div>
@@ -498,6 +648,180 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,150)}
 (document.fonts&&document.fonts.load?document.fonts.load('400 80px "Archivo Black"').catch(()=>{}):Promise.resolve()).then(build);
 
 ui();loadRelease();
+
+const smTa=$('#sm-ta'),smHl=$('#sm-hl'),smLines=$('#sm-lines'),smMsg=$('#sm-msg'),smStatus=$('#sm-status'),smIssues=$('#sm-issues'),smCounts=$('#sm-counts'),smFn=$('#sm-filename');
+const SM_KEYS=new Set(['ENTER','ESC','ESCAPE','BACKSPACE','TAB','SPACE','CAPSLOCK','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','INSERT','HOME','PAGEUP','DELETE','DEL','END','PAGEDOWN','RIGHT','LEFT','DOWN','UP','MENU','APP']);
+const SM_MODS=new Set(['CTRL','CONTROL','SHIFT','ALT','GUI','WINDOWS']);
+const SM_TPLS={
+'win-run':'REM Open Notepad on Windows\nDELAY 1000\nGUI r\nDELAY 400\nSTRINGLN notepad\nDELAY 700\nSTRINGLN Hello from DuckyESP!',
+'win-ps':'REM Show basic system info in PowerShell\nDELAY 1000\nGUI r\nDELAY 400\nSTRINGLN powershell\nDELAY 800\nSTRINGLN systeminfo | findstr /B /C:"OS Name" /C:"OS Version"',
+'mac-term':'REM Open Terminal on macOS\nDELAY 1000\nGUI SPACE\nDELAY 400\nSTRINGLN Terminal\nDELAY 700\nSTRINGLN echo "Hello from DuckyESP"',
+'linux-term':'REM Open Terminal on Linux\nDELAY 1000\nCTRL-ALT t\nDELAY 700\nSTRINGLN echo "Hello from DuckyESP"',
+'combo':'REM Key combos and REPEAT example\nDELAY 500\nCTRL-SHIFT ESC\nDELAY 500\nSTRINGLN test\nREPEAT 3'
+};
+
+document.querySelectorAll('[data-sm-tab]').forEach(btn=>{
+btn.addEventListener('click',()=>{
+const target=btn.getAttribute('data-sm-tab');
+document.querySelectorAll('[data-sm-tab]').forEach(b=>{const a=b===btn;b.classList.toggle('active',a);b.setAttribute('aria-selected',a)});
+document.querySelectorAll('.sm-panel').forEach(p=>{p.hidden=p.id!=='sm-panel-'+target});
+});
+});
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function isModWord(w){
+const parts=w.split('-');
+if(!parts.length)return false;
+const seen=new Set();
+for(const p of parts){if(!SM_MODS.has(p)||seen.has(p))return false;seen.add(p)}
+return true;
+}
+
+function validateAndHighlight(){
+const text=smTa.value;
+const rawLines=text.split(/\r?\n/);
+const issues=[];
+let repeatAllowed=false;
+const htmlLines=[];
+if(rawLines.length>250)issues.push('Line 251: Script exceeds maximum of 250 lines.');
+for(let idx=0;idx<rawLines.length;idx++){
+const lineNo=idx+1;
+const line=rawLines[idx];
+if(new TextEncoder().encode(line).length>512){
+issues.push('Line '+lineNo+': Line exceeds 512 bytes.');
+htmlLines.push('<span class="tok-err">'+escHtml(line)+'</span>');
+repeatAllowed=false;
+continue;
+}
+const m=/^([ \t]*)(\S+)([ \t]+(.*))?$/.exec(line);
+if(!m){htmlLines.push(escHtml(line));continue}
+const lead=m[1],word=m[2],sepAndRest=m[3]||'',rest=m[4]||'';
+const hasSep=sepAndRest.length>0;
+let err='';
+let rendered='';
+if(word==='REM'){
+rendered='<span class="tok-rem">'+escHtml(line)+'</span>';
+}else if(word==='STRING'||word==='STRINGLN'){
+if(word==='STRING'&&!hasSep){err='Missing text after STRING.'}
+rendered=escHtml(lead)+'<span class="tok-cmd">'+escHtml(word)+'</span>'+(hasSep?'<span class="tok-str">'+escHtml(sepAndRest)+'</span>':'');
+repeatAllowed=true;
+}else if(word==='DELAY'){
+const arg=rest.trim();
+if(!arg)err='DELAY requires a number in milliseconds.';
+else if(!/^\d+$/.test(arg))err='DELAY argument must be an integer.';
+else{const v=Number(arg);if(v<1||v>60000)err='DELAY must be between 1 and 60000 ms.'}
+rendered=escHtml(lead)+'<span class="tok-cmd">DELAY</span>'+(hasSep?'<span class="tok-num">'+escHtml(sepAndRest)+'</span>':'');
+repeatAllowed=true;
+}else if(word==='REPEAT'){
+const arg=rest.trim();
+if(!repeatAllowed)err='REPEAT must follow a valid command (not first line or another REPEAT).';
+else if(!arg)err='REPEAT requires a count.';
+else if(!/^\d+$/.test(arg))err='REPEAT argument must be an integer.';
+else{const v=Number(arg);if(v<1||v>200)err='REPEAT must be between 1 and 200.'}
+rendered=escHtml(lead)+'<span class="tok-cmd">REPEAT</span>'+(hasSep?'<span class="tok-num">'+escHtml(sepAndRest)+'</span>':'');
+repeatAllowed=false;
+}else if(SM_KEYS.has(word)){
+if(rest.trim())err='Unexpected argument after key '+word+'.';
+rendered=escHtml(lead)+'<span class="tok-key">'+escHtml(word)+'</span>'+escHtml(sepAndRest);
+repeatAllowed=true;
+}else if(isModWord(word)){
+const arg=rest.trim();
+if(arg&&!SM_KEYS.has(arg)&&Array.from(arg).length!==1)err='Invalid key combination "'+arg+'". Join multiple modifiers with "-" (e.g. CTRL-ALT DELETE).';
+rendered=escHtml(lead)+'<span class="tok-mod">'+escHtml(word)+'</span>'+(hasSep?(SM_KEYS.has(arg)?'<span class="tok-key">'+escHtml(sepAndRest)+'</span>':'<span class="tok-str">'+escHtml(sepAndRest)+'</span>'):'');
+repeatAllowed=true;
+}else{
+err='Unknown command "'+word+'".';
+rendered='<span class="tok-err">'+escHtml(line)+'</span>';
+repeatAllowed=false;
+}
+if(err){
+issues.push('Line '+lineNo+': '+err);
+rendered='<span class="tok-err">'+escHtml(line)+'</span>';
+}
+htmlLines.push(rendered);
+}
+smHl.innerHTML=htmlLines.join('\n')+(text.endsWith('\n')?'\n':' ');
+smLines.textContent=rawLines.map((_,i)=>i+1).join('\n');
+smCounts.textContent='Lines: '+rawLines.length+' / 250';
+if(issues.length){
+smStatus.textContent=issues.length+' issue'+(issues.length===1?'':'s');
+smStatus.className='bad';
+smMsg.textContent=issues[0];
+smMsg.className='note bad';
+smIssues.hidden=false;
+smIssues.innerHTML=issues.map(x=>'<li>'+escHtml(x)+'</li>').join('');
+}else{
+smStatus.textContent='Valid';
+smStatus.className='ok';
+smMsg.textContent='Ready. Syntax is valid.';
+smMsg.className='note ok';
+smIssues.hidden=true;
+smIssues.innerHTML='';
+}
+}
+
+smTa.addEventListener('input',validateAndHighlight);
+smTa.addEventListener('scroll',()=>{smHl.scrollTop=smTa.scrollTop;smHl.scrollLeft=smTa.scrollLeft;smLines.scrollTop=smTa.scrollTop});
+smTa.addEventListener('keydown',e=>{
+if(e.key==='Tab'){
+e.preventDefault();
+const s=smTa.selectionStart,en=smTa.selectionEnd;
+smTa.value=smTa.value.slice(0,s)+'    '+smTa.value.slice(en);
+smTa.selectionStart=smTa.selectionEnd=s+4;
+validateAndHighlight();
+}
+});
+
+$('#sm-tpl').addEventListener('change',e=>{
+if(!e.target.value)return;
+smTa.value=SM_TPLS[e.target.value]||'';
+e.target.value='';
+validateAndHighlight();
+});
+$('#sm-ins').addEventListener('change',e=>{
+if(!e.target.value)return;
+const v=e.target.value;
+const s=smTa.selectionStart,en=smTa.selectionEnd;
+const prefix=(s>0&&smTa.value[s-1]!=='\n')?'\n':'';
+smTa.value=smTa.value.slice(0,s)+prefix+v+smTa.value.slice(en);
+smTa.focus();
+smTa.selectionStart=smTa.selectionEnd=s+prefix.length+v.length;
+e.target.value='';
+validateAndHighlight();
+});
+
+function loadImportedFile(f){
+if(!f)return;
+const r=new FileReader();
+r.onload=()=>{
+smTa.value=String(r.result||'');
+if(f.name)smFn.value=f.name;
+validateAndHighlight();
+};
+r.readAsText(f);
+}
+$('#sm-import').addEventListener('change',e=>{loadImportedFile(e.target.files[0]);e.target.value=''});
+const smDrop=$('#sm-drop');
+smDrop.addEventListener('dragover',e=>{e.preventDefault();smDrop.style.borderColor='#fff'});
+smDrop.addEventListener('dragleave',()=>{smDrop.style.borderColor='#222'});
+smDrop.addEventListener('drop',e=>{e.preventDefault();smDrop.style.borderColor='#222';if(e.dataTransfer.files.length)loadImportedFile(e.dataTransfer.files[0])});
+
+function exportScript(ext){
+let name=(smFn.value||'my-script').trim().replace(/\.(txt|ducky)$/i,'')|| 'my-script';
+const blob=new Blob([smTa.value],{type:'text/plain;charset=utf-8'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download=name+'.'+ext;
+a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('#sm-export-txt').addEventListener('click',()=>exportScript('txt'));
+$('#sm-export-ducky').addEventListener('click',()=>exportScript('ducky'));
+$('#sm-copy').addEventListener('click',async()=>{
+try{await navigator.clipboard.writeText(smTa.value);smMsg.textContent='Copied script to clipboard.';smMsg.className='note ok'}catch(e){smMsg.textContent='Clipboard copy failed.';smMsg.className='note warn'}
+});
+$('#sm-clear').addEventListener('click',()=>{smTa.value='';smTa.focus();validateAndHighlight()});
+validateAndHighlight();
 })();
 </script>
 </body>
