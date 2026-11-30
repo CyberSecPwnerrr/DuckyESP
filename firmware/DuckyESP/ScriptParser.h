@@ -1,0 +1,49 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "Config.h"
+#include "KeyboardLayout.h"
+#include "Protocol.h"
+
+namespace duckyesp {
+
+enum class CommandType : uint8_t { Nop, Text, TextLine, Delay, Key, Repeat };
+
+struct Command {
+    CommandType type;
+    uint32_t value;
+    uint8_t modifiers;
+    uint8_t usage;
+    bool hasKey;
+    const char* text;
+    size_t textLen;
+};
+
+struct ParseError {
+    uint8_t code;
+    uint16_t column;
+};
+
+struct ScriptIssue {
+    uint16_t line;
+    uint8_t code;
+};
+
+struct ValidationReport {
+    uint16_t lineCount;
+    uint16_t errorCount;
+    uint8_t reported;
+    ScriptIssue issues[kMaxReportedIssues];
+};
+
+bool nextScriptLine(const char* text, size_t len, size_t& pos, const char*& line, size_t& lineLen);
+
+bool parseLine(const char* line, size_t len, Layout layout, bool repeatAllowed, Command& cmd, ParseError& err);
+
+void validateScript(const char* text, size_t len, Layout layout, ValidationReport& report);
+
+size_t countScriptLines(const char* text, size_t len);
+
+}
