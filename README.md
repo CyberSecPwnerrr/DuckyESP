@@ -38,6 +38,11 @@
 
 ---
 
+## IMPORTANT NOTICE
+Added Remote To The WebFlasher To Control The DuckyESP BUT I couldnt get it working so Soon i hope ill manage to fix it!
+DuckyESP Only Works For PCs As For Now i Dont Know How To Implement it So it Works On Phones Aswell. Sorry Guys!
+I Hope You Still Love This Project So Stay Tuned!
+
 ## About
 
 DuckyESP turns an ESP32-S3 board into a programmable USB and Bluetooth keyboard that you manage from your Android phone.
