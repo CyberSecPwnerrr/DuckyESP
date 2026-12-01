@@ -1,0 +1,16 @@
+{
+"name": "DuckyESP",
+"short_name": "DuckyESP",
+"description": "Flash DuckyESP firmware to an ESP32-S3, write scripts and connect over Bluetooth.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#050505",
+"theme_color": "#050505",
+"icons": [
+{"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+{"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+{"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+]
+}

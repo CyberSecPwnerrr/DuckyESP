@@ -6,18 +6,25 @@
 <title>DuckyESP Web Flasher</title>
 <meta name="description" content="Flash DuckyESP firmware to your ESP32-S3 straight from the browser. The flasher checks that your board really is an ESP32-S3 before it writes anything.">
 <meta name="theme-color" content="#050505">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DuckyESP">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/duck_mark_gray.png">
+<script>document.documentElement.classList.add('js')</script>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Doto:wght@700;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050505;--fg:#f4f4f4;--dim:#8f8f8f;--line:#222;--ok:#4dff88;--bad:#ff9a9a;--warn:#ffb000;--d:"Archivo Black",Impact,sans-serif;--b:"Space Grotesk",system-ui,sans-serif;--m:"Doto","Courier New",monospace;--px:clamp(18px,5vw,64px)}
+:root{--bg:#050505;--fg:#f4f4f4;--dim:#8f8f8f;--line:#222;--ok:#4dff88;--bad:#ff9a9a;--warn:#ffb000;--d:"Archivo Black",Impact,sans-serif;--b:"Space Grotesk",system-ui,sans-serif;--m:"Doto","Courier New",monospace;--px:max(clamp(18px,5vw,64px),env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;scroll-padding-top:72px;background:var(--bg);overflow-x:hidden}
+html{scroll-behavior:smooth;scroll-padding-top:72px;background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%}
 body{background:radial-gradient(ellipse at 50% 0,#191919 0,var(--bg) 55%) fixed;color:var(--fg);font:400 16px/1.5 var(--b);overflow-x:hidden;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button,input,select{font:inherit;color:inherit}
-button{background:none;border:0;cursor:pointer}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:not-allowed;opacity:.4}
 svg{width:1.1em;height:1.1em;flex:none}
 :focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -30,8 +37,8 @@ svg{width:1.1em;height:1.1em;flex:none}
 .brand{display:flex;align-items:center;gap:10px;font:400 18px var(--d)}
 .brand img{width:34px;height:34px;display:block;border-radius:22%;box-shadow:0 0 0 1px #333;transition:rotate .35s,scale .35s}
 .brand:hover img{rotate:-8deg;scale:1.12}
-.nav nav{display:flex;gap:30px;font-size:15px;color:var(--dim)}
-.nav nav a:hover{color:#fff}
+.nav nav{display:flex;gap:22px;font-size:15px;color:var(--dim)}
+.nav nav a:hover,.nav nav a[aria-current=page]{color:#fff}
 .burger{display:none;width:44px;height:44px;position:relative;margin-right:-8px}
 .burger span{position:absolute;left:11px;right:11px;height:2px;background:#fff;transition:transform .3s}
 .burger span:first-child{top:18px}.burger span:last-child{top:26px}
@@ -145,11 +152,13 @@ pre#log{background:#050505;border:1px solid #222;border-radius:8px;padding:12px;
 .sm-table th{color:var(--dim);font-size:12px;border-top:0}
 footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;padding:22px var(--px);padding-bottom:max(22px,env(safe-area-inset-bottom));color:var(--dim);font-size:14px}
 footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
-@media(max-width:900px){
+@media(max-width:1180px){
 .burger{display:block}
 .nav nav{position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:rgba(5,5,5,.98);border-bottom:1px solid var(--line);max-height:0;overflow:hidden;transition:max-height .35s}
-.nav nav.open{max-height:400px}
+.nav nav.open{max-height:calc(100svh - 60px);overflow-y:auto}
 .nav nav a{padding:17px var(--px);font-size:18px;border-top:1px solid var(--line)}
+}
+@media(max-width:900px){
 .body{display:flex;flex-direction:column}
 .side{border-right:0;border-bottom:1px solid var(--line)}
 .feat{grid-template-columns:1fr}
@@ -162,6 +171,15 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 .feat div{grid-template-columns:1fr;gap:4px}
 .info{grid-template-columns:1fr}
 }
+.js main>section:not(.on),.js main>.dotline{display:none}
+.js main>section.on{animation:view .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes view{from{opacity:0;transform:translateY(10px)}}
+.sm-card .btn{margin-top:auto;align-self:flex-start}
+.sm-card ol{padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.sm-card ol b{color:var(--fg)}
+#sm-panel-guide .main{overflow-x:auto}
+@media(pointer:coarse){.btn,.mini,.sm-tab,select,.nav nav a{min-height:44px}.sm-tab{display:inline-flex;align-items:center}}
+@media(orientation:landscape) and (max-height:520px){.hero{min-height:0;padding:76px var(--px) 28px}#dots{height:clamp(110px,28vh,200px)}.sm-editor-wrap{height:min(380px,62vh)}pre#log{height:150px}.stats{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -177,6 +195,8 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 <a href="#demo">Demo</a>
 <a href="#flash">Flasher</a>
 <a href="#script-maker">DuckyESP Script Maker</a>
+<a href="#remote">Remote</a>
+<a href="#app">App</a>
 <a href="#how">How it works</a>
 <a href="#faq">FAQ</a>
 <a href="https://github.com/CyberSecPwnerrr/DuckyESP" target="_blank" rel="noopener">GitHub</a>
@@ -374,6 +394,56 @@ REPEAT 2</textarea>
 
 <div class="dotline" aria-hidden="true"></div>
 
+<section class="sec" id="remote">
+<div class="head">
+<h2>Remote.</h2>
+<p>Find and connect to your own ESP32-S3 over Bluetooth LE. Use this only with devices you own or are authorized to test.</p>
+</div>
+<div class="win">
+<div class="bar"><i></i><i></i><i></i><span>DuckyESP Remote</span><em id="rm-state">Idle</em></div>
+<div class="body">
+<aside class="side">
+<button class="btn primary" id="rm-select" type="button">Select device</button>
+<button class="btn ghost" id="rm-disc" type="button" disabled>Disconnect</button>
+<div class="note">Bluetooth access always needs your action. The browser shows its device chooser only after you press Select device, and this page can only reach the device you pick. Scanning does not grant access by itself.</div>
+<div class="note warn" id="rm-unsup" hidden>Web Bluetooth is not available in this browser. Use Chrome, Edge or Opera on desktop or Android, over https or localhost. Safari and all iPhone and iPad browsers do not support it.</div>
+</aside>
+<div class="main">
+<div class="note" id="rm-msg" role="status">Press Select device to choose a nearby Bluetooth device.</div>
+<dl class="info" id="rm-info">
+<div><dt>Device name</dt><dd id="rm-name">-</dd></div>
+<div><dt>Device ID</dt><dd id="rm-id">-</dd></div>
+<div><dt>Connection</dt><dd id="rm-status">Not connected</dd></div>
+<div><dt>GATT server</dt><dd id="rm-gatt">No</dd></div>
+</dl>
+<div class="note warn"><b>Authenticated communication is not implemented.</b> This page contains no verified DuckyESP Bluetooth service UUID, characteristic UUIDs or PIN protocol, so it only opens and closes a connection and sends or reads no data. To add more, the following is needed from the firmware source or documentation: the service UUID, each characteristic UUID with its read, write and notify properties, how the PIN is checked and the message format, and the advertised device name or service UUID to use as a chooser filter. Web Bluetooth also requires service UUIDs to be declared when the device is requested.</div>
+</div>
+</div>
+</div>
+</section>
+
+<div class="dotline" aria-hidden="true"></div>
+
+<section class="sec" id="app">
+<div class="head">
+<h2>App.</h2>
+<p>Use DuckyESP like a phone app: add this site to your home screen or install the Android app.</p>
+</div>
+<div class="win">
+<div class="bar"><i></i><i></i><i></i><span>DuckyESP App</span><em>Mobile</em></div>
+<div class="main">
+<div class="sm-grid">
+<div class="sm-card"><h4>Add to Home Screen</h4><p id="pwa-msg">Checking install support...</p><button class="btn primary" id="pwa-btn" type="button" disabled>Add to Home Screen</button></div>
+<div class="sm-card"><h4>Install manually</h4><ol><li><b>iPhone and iPad (Safari):</b> tap Share, then Add to Home Screen.</li><li><b>Android (Chrome):</b> open the menu, then Install app or Add to Home screen.</li><li><b>Desktop (Chrome, Edge):</b> use the install icon in the address bar.</li></ol></div>
+<div class="sm-card"><h4>Android app</h4><p>Install the companion app and pair it with your board after flashing. Requires Android 8.0 or newer.</p><a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest/download/DuckyESP.apk">Download Android app</a></div>
+<div class="sm-card"><h4>Offline support</h4><p id="sw-msg">Checking offline support...</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<div class="dotline" aria-hidden="true"></div>
+
 <section class="sec" id="how">
 <div class="head">
 <h2>Three steps. Done.</h2>
@@ -409,12 +479,12 @@ REPEAT 2</textarea>
 <details><summary>How do I enter download mode?</summary><div class="ans"><p>Hold the BOOT button (GPIO0), tap RESET (EN) once, then release BOOT. Without a RESET button, hold BOOT while plugging in the USB cable. The board is now waiting for firmware and the connection step will work.</p></div></details>
 <details><summary>It says "Failed to connect".</summary><div class="ans"><ul><li>Enter download mode and try again.</li><li>Lower the baud rate to 115200.</li><li>Close any other program that uses the port, such as a serial monitor or Arduino IDE.</li><li>Replug the board and select the port again.</li></ul></div></details>
 <details><summary>It says the chip is not an ESP32-S3.</summary><div class="ans"><p>The board you picked has a different chip, or you picked the wrong port. Nothing was written. Pick the right port, or use a board with an ESP32-S3.</p></div></details>
-<details><summary>Where does the firmware come from?</summary><div class="ans"><p>From the release on <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases" target="_blank" rel="noopener">GitHub</a>: bootloader.bin, partitions.bin and firmware-esp32s3.bin. The page shows the latest release tag and warns you if the hosted files are older. Browsers cannot download release files from GitHub directly, so a small GitHub Action copies them into this site's firmware folder whenever a release is published. You can also pick the three .bin files yourself.</p></div></details>
+<details><summary>Where does the firmware come from?</summary><div class="ans"><p>From the release on <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases" target="_blank" rel="noopener">GitHub</a>: bootloader.bin, partitions.bin and firmware-esp32s3.bin. The page shows the latest release tag and warns you if the hosted files are older. The page looks up the latest release through the GitHub API and downloads these files from it. If GitHub cannot be reached, it falls back to the copy in this site's firmware folder, which a small GitHub Action keeps in sync. You can also pick the three .bin files yourself.</p></div></details>
 <details><summary>Will flashing erase my data?</summary><div class="ans"><p>It overwrites the bootloader, partition table, OTA data and the firmware. Other areas, including stored settings, stay as they are unless you tick Erase entire flash first. After an erase you will need to pair again.</p></div></details>
 <details><summary>How long does it take, and can I unplug it?</summary><div class="ans"><p>About 10 to 30 seconds at 921600 baud. Do not unplug the board while the progress bar is moving. If it is interrupted, enter download mode and flash again. The ROM bootloader cannot be overwritten, so the board can always be recovered this way.</p></div></details>
 <details><summary>The board does not start after flashing.</summary><div class="ans"><p>Press RESET or replug it. If it still does not start, flash again with Erase entire flash first ticked. Also check that the board has 8 MB of flash, because the partition table in this release expects it. The flasher shows the detected flash size.</p></div></details>
 <details><summary>What do I do after flashing?</summary><div class="ans"><p>Install the Android app from the Download Android app button (Android 8.0 or newer), open it and pair with your board. DuckyESP offers USB HID and Bluetooth LE keyboard modes, and a hardware abort button on GPIO 4.</p></div></details>
-<details><summary>Is my data sent anywhere?</summary><div class="ans"><p>No. The firmware files are loaded in your browser and written to the board over USB. The only request to another site is the GitHub API call that looks up the latest release tag.</p></div></details>
+<details><summary>Is my data sent anywhere?</summary><div class="ans"><p>No. The firmware files are loaded in your browser and written to the board over USB. The only requests to another site are the GitHub API calls that look up the latest release and download its firmware files.</p></div></details>
 <details><summary>Is it legal to use DuckyESP?</summary><div class="ans"><p>It is a keystroke automation tool. Only use it on computers you own or have written permission to test.</p></div></details>
 <details><summary>How do I report a bug?</summary><div class="ans"><p>Open an issue on <a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues" target="_blank" rel="noopener">GitHub</a> and include the log from the flasher window.</p></div></details>
 </div>
@@ -489,30 +559,47 @@ if(!r.ok)throw new Error('HTTP '+r.status);
 return new Uint8Array(await r.arrayBuffer());
 }
 
+async function fetchRelease(){
+const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub API rate limit reached (HTTP '+r.status+')':'GitHub API returned HTTP '+r.status);
+return r.json();
+}
+
+async function grabAsset(a){
+const r=await fetch(a.url,{headers:{Accept:'application/octet-stream'},cache:'no-store'});
+if(!r.ok)throw new Error('HTTP '+r.status);
+return new Uint8Array(await r.arrayBuffer());
+}
+
 async function loadRelease(){
 PARTS.forEach(p=>{delete files[p.name];delete status[p.name]});
-renderFiles();note('Loading firmware...');
-let man=null;
+renderFiles();note('Checking the latest GitHub release...');
+let man=null,rel=null,relErr='',usedLocal=false,usedGithub=false;
 try{const r=await fetch('firmware/manifest.json',{cache:'no-store'});if(r.ok)man=await r.json()}catch(e){}
-try{
-const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
-if(r.ok){const j=await r.json();latest=j.tag_name||''}
-}catch(e){}
-tag=(man&&man.tag)||latest||'';
-$('#pillv').textContent=latest?'Latest release '+latest:(tag?'Release '+tag:'Latest release');
-$('#statv').textContent=latest||tag||'-';
+try{rel=await fetchRelease();latest=rel.tag_name||''}catch(e){relErr=e&&e.message?e.message:String(e);log('GitHub release lookup failed: '+relErr)}
+$('#pillv').textContent=latest?'Latest release '+latest:'Latest release';
+$('#statv').textContent=latest||'-';
+const assets=rel&&Array.isArray(rel.assets)?rel.assets:[];
 for(const p of PARTS){
 let b=null;
-try{b=await grab('firmware/'+p.name)}catch(e){}
-if(!b){try{b=await grab('https://github.com/'+REPO+'/releases/latest/download/'+p.name)}catch(e){}}
+const a=assets.find(x=>x.name===p.name);
+if(a){
+note('Downloading '+p.name+' from release '+latest+'...');
+try{b=await grabAsset(a);usedGithub=true}catch(e){log('Download of '+p.name+' from the release failed: '+(e&&e.message?e.message:e))}
+}else if(rel)log(p.name+' is not an asset of release '+latest);
+if(!b){try{b=await grab('firmware/'+p.name);usedLocal=true}catch(e){}}
+if(!b){try{b=await grab('https://github.com/'+REPO+'/releases/latest/download/'+p.name);usedGithub=true}catch(e){}}
 if(b){const err=check(p,b);files[p.name]=b;if(err)status[p.name]=err}
 else status[p.name]='Missing';
 renderFiles();
 }
+tag=(usedLocal&&man&&man.tag)||latest||(man&&man.tag)||'';
+if(!latest)$('#statv').textContent=tag||'-';
 if(ready()){
-if(latest&&man&&man.tag&&latest!==man.tag)note('Firmware '+man.tag+' is hosted here, but '+latest+' is the newest release. The sync action will update it, or choose the new .bin files manually.','warn');
-else note('Firmware '+(tag||'')+' is loaded and checked. Connect your ESP32-S3 to continue.','ok');
-}else note('Could not load all firmware files. Open this page over https or localhost, or choose the three .bin files manually.','bad');
+if(usedLocal&&latest&&man&&man.tag&&latest!==man.tag)note('Firmware '+man.tag+' is hosted here, but '+latest+' is the newest release. The sync action will update it, or choose the new .bin files manually.','warn');
+else if(usedLocal)note('Firmware '+(tag||'')+' was loaded from the local firmware folder'+(relErr?' because the GitHub release could not be used ('+relErr+')':'')+' and checked. Connect your ESP32-S3 to continue.','ok');
+else note('Firmware '+(tag||'')+' was downloaded from the latest GitHub release and checked. Connect your ESP32-S3 to continue.','ok');
+}else note('Could not load all firmware files'+(relErr?' ('+relErr+')':'')+'. Open this page over https or localhost, or choose the three .bin files manually.','bad');
 ui();
 }
 
@@ -638,6 +725,7 @@ const cv=$('#dots'),cx=cv.getContext('2d');
 let dots=[],W=0,H=0,g=8,mx=-999,my=-999,pend=false;
 function build(){
 const d=Math.min(devicePixelRatio||1,2),r=cv.getBoundingClientRect();
+if(!r.width||!r.height)return;
 W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
 g=W<520?4:W<900?6:8;
 const ow=Math.floor(W/g),oh=Math.floor(H/g),o=document.createElement('canvas');
@@ -662,6 +750,106 @@ if(!reduce)cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRec
 cv.addEventListener('pointerleave',()=>{mx=my=-999;if(!pend){pend=true;requestAnimationFrame(draw)}});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,150)});
 (document.fonts&&document.fonts.load?document.fonts.load('400 80px "Archivo Black"').catch(()=>{}):Promise.resolve()).then(build);
+
+const views=[...document.querySelectorAll('main>section')];
+function showView(){
+let id='';
+try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}
+if(!views.some(v=>v.id===id))id='home';
+views.forEach(v=>v.classList.toggle('on',v.id===id));
+menu.querySelectorAll('a[href^="#"]').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+scrollTo({top:0,left:0,behavior:'instant'});
+if(id==='home')build();
+}
+addEventListener('hashchange',showView);
+showView();
+
+const rmState=$('#rm-state'),rmSel=$('#rm-select'),rmDisc=$('#rm-disc'),rmMsg=$('#rm-msg');
+const btOk='bluetooth'in navigator;
+let btDev=null,btBusy=false,btManual=false;
+function rmNote(t,c=''){rmMsg.textContent=t;rmMsg.className='note '+c}
+function rmSetState(t,c=''){rmState.textContent=t;rmState.className=c}
+function btConnected(){return !!(btDev&&btDev.gatt&&btDev.gatt.connected)}
+function rmUi(){
+$('#rm-unsup').hidden=btOk;
+rmSel.disabled=!btOk||btBusy||btConnected();
+rmDisc.disabled=!btConnected()||btBusy;
+$('#rm-status').textContent=btBusy?'Working':btConnected()?'Connected':btDev?'Disconnected':'Not connected';
+$('#rm-gatt').textContent=btConnected()?'Connected':'No';
+}
+function btMsg(e){
+const n=e&&e.name,m=e&&e.message?e.message:String(e);
+if(n==='SecurityError')return 'The browser blocked Bluetooth here. Use https or localhost and press the button yourself.';
+if(n==='NotAllowedError')return 'Bluetooth permission was denied, or Bluetooth is turned off.';
+if(n==='NetworkError')return 'Could not connect. Make sure the device is in range, powered, and not connected to another host.';
+if(n==='NotSupportedError')return 'This device or browser does not support the requested Bluetooth operation.';
+return m;
+}
+function onBtDrop(){
+rmSetState('Disconnected');
+if(btManual){btManual=false;rmNote('Disconnected.')}else rmNote('The device disconnected.','warn');
+rmUi();
+}
+async function rmPick(){
+if(!btOk||btBusy||btConnected())return;
+btBusy=true;rmUi();rmSetState('Choosing','warn');rmNote('Choose a device in the browser dialog.');
+let dev;
+try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true})}
+catch(e){
+btBusy=false;
+if(e&&e.name==='NotFoundError'){rmSetState('Idle');rmNote('No device was selected or none was found.')}
+else{rmSetState('Failed','bad');rmNote(btMsg(e),'bad')}
+rmUi();return;
+}
+if(btDev&&btDev!==dev)btDev.removeEventListener('gattserverdisconnected',onBtDrop);
+btDev=dev;dev.addEventListener('gattserverdisconnected',onBtDrop);
+$('#rm-name').textContent=dev.name||'Unnamed device';
+$('#rm-id').textContent=dev.id||'-';
+rmSetState('Connecting','warn');rmNote('Connecting to '+(dev.name||'the selected device')+'...');
+try{
+await dev.gatt.connect();
+rmSetState('Connected','ok');
+rmNote('Connected to '+(dev.name||'the selected device')+'. Only a GATT connection was opened; no data is sent or read because no verified DuckyESP service or characteristic is known to this page.','ok');
+}catch(e){
+rmSetState('Failed','bad');rmNote(btMsg(e),'bad');
+}
+btBusy=false;rmUi();
+}
+function rmDrop(){
+if(!btConnected())return;
+btManual=true;
+try{btDev.gatt.disconnect()}catch(e){btManual=false;rmNote(btMsg(e),'bad')}
+rmUi();
+}
+rmSel.addEventListener('click',rmPick);
+rmDisc.addEventListener('click',rmDrop);
+if(btOk&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>{if(!a){rmNote('No Bluetooth adapter was detected, or Bluetooth is turned off.','warn')}}).catch(()=>{});
+rmUi();
+
+const pwaBtn=$('#pwa-btn'),pwaMsg=$('#pwa-msg'),swMsg=$('#sw-msg');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;
+function pwaUi(){
+pwaBtn.disabled=!deferred;
+if(standalone)pwaMsg.textContent='DuckyESP is running as an installed app.';
+else if(deferred)pwaMsg.textContent='Your browser can install DuckyESP. Press the button and confirm.';
+else if(ios)pwaMsg.textContent='Safari on iPhone and iPad has no install button. Tap Share, then Add to Home Screen.';
+else pwaMsg.textContent='No install prompt is available right now. Use your browser menu (see Install manually). Browsers only offer installation over https or localhost with a valid manifest and service worker.';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;pwaUi()});
+addEventListener('appinstalled',()=>{deferred=null;pwaUi();pwaMsg.textContent='DuckyESP was installed.'});
+pwaBtn.addEventListener('click',async()=>{
+if(!deferred)return;
+const d=deferred;deferred=null;pwaBtn.disabled=true;
+try{await d.prompt();const c=await d.userChoice;pwaMsg.textContent=c.outcome==='accepted'?'Installing DuckyESP...':'Installation was dismissed. You can try again from the browser menu.'}
+catch(e){pwaMsg.textContent='The install prompt could not be shown. Use your browser menu instead.'}
+});
+pwaUi();
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+swMsg.textContent='Registering offline support...';
+navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{swMsg.textContent='Offline support is active and the page shell is cached. Flashing, GitHub releases and Bluetooth still need their own connections.'}).catch(()=>{swMsg.textContent='Offline support is not available. sw.js could not be registered; place it next to index.html.'});
+}else swMsg.textContent='Offline support needs https or localhost and a browser with service worker support.';
 
 ui();loadRelease();
 
