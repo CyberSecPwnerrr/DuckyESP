@@ -181,6 +181,33 @@ footer nav{display:flex;gap:24px}footer a:hover{color:#fff}
 @media(pointer:coarse){.btn,.mini,.sm-tab,select,.nav nav a{min-height:44px}.sm-tab{display:inline-flex;align-items:center}}
 @media(orientation:landscape) and (max-height:520px){.hero{min-height:0;padding:76px var(--px) 28px}#dots{height:clamp(110px,28vh,200px)}.sm-editor-wrap{height:min(380px,62vh)}pre#log{height:150px}.stats{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.rm-ind{display:flex;flex-wrap:wrap;gap:8px}
+.rm-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid #2a2a2a;border-radius:99px;font-size:13px;color:var(--dim);background:rgba(255,255,255,.025)}
+.rm-chip i{width:8px;height:8px;border-radius:50%;background:#444;flex:none}
+.rm-chip.ok{color:var(--fg);border-color:#245a37}.rm-chip.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.rm-chip.warn{color:var(--fg);border-color:#5a4410}.rm-chip.warn i{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.rm-chip.bad{color:var(--fg);border-color:#5a2a2a}.rm-chip.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.rm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rm-tile{border:1px solid #262626;border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.025);min-width:0}
+.rm-tile dt{color:var(--dim);font-size:12px}
+.rm-tile dd{font:700 17px var(--b);margin-top:2px;overflow-wrap:anywhere}
+.rm-tile dd.dim{color:var(--dim);font-weight:400;font-size:14px}
+pre.rm-raw{background:#050505;border:1px solid #222;border-radius:8px;padding:12px;max-height:210px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#b8b8b8;white-space:pre-wrap;word-break:break-all}
+.rm-soon{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rm-lock{border:1px dashed #333;border-radius:12px;padding:16px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 8px,transparent 8px 16px);color:#6a6a6a;cursor:not-allowed;user-select:none;-webkit-user-select:none}
+.rm-lock h4{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:700 16px var(--b);color:#7a7a7a}
+.rm-lock h4 b{margin-left:auto;font:700 11px var(--b);border:1px solid #3a3a3a;border-radius:99px;padding:2px 10px;color:#808080}
+.rm-lock p{font-size:13px;margin-top:6px}
+.rm-dlg{margin:auto;width:min(420px,92vw);padding:22px;border:1px solid #2a2a2a;border-radius:14px;background:#0a0a0a;color:var(--fg);box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 90px rgba(255,255,255,.07)}
+.rm-dlg::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.rm-dlg form{display:flex;flex-direction:column;gap:12px}
+.rm-dlg h3{font:700 20px var(--b)}
+.rm-dlg p{color:var(--dim);font-size:14px}
+.rm-dlg label{font-size:12px;color:var(--dim);margin-bottom:-6px}
+.rm-dlg input{background:#0f0f0f;border:1px solid #2c2c2c;border-radius:8px;padding:12px;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4em;text-align:center;width:100%}
+.rm-dlg input:disabled{opacity:.4}
+.rm-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:560px){.rm-act .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -397,29 +424,64 @@ REPEAT 2</textarea>
 <section class="sec" id="remote">
 <div class="head">
 <h2>Remote.</h2>
-<p>Find and connect to your own ESP32-S3 over Bluetooth LE. Use this only with devices you own or are authorized to test.</p>
+<p>Connect to your own DuckyESP over Bluetooth LE, sign in with its PIN and watch its state. This dashboard is read-only. Use it only with devices you own or are authorized to test.</p>
 </div>
 <div class="win">
 <div class="bar"><i></i><i></i><i></i><span>DuckyESP Remote</span><em id="rm-state">Idle</em></div>
 <div class="body">
 <aside class="side">
 <button class="btn primary" id="rm-select" type="button">Select device</button>
+<button class="btn ghost" id="rm-auth" type="button" disabled>Enter PIN</button>
 <button class="btn ghost" id="rm-disc" type="button" disabled>Disconnect</button>
-<div class="note">Bluetooth access always needs your action. The browser shows its device chooser only after you press Select device, and this page can only reach the device you pick. Scanning does not grant access by itself.</div>
+<div class="note">Bluetooth access always needs your action. The browser shows its device chooser only after you press Select device, and this page can only reach the device you pick. The chooser lists devices that advertise the DuckyESP service. The PIN is used in memory only and is never stored.</div>
 <div class="note warn" id="rm-unsup" hidden>Web Bluetooth is not available in this browser. Use Chrome, Edge or Opera on desktop or Android, over https or localhost. Safari and all iPhone and iPad browsers do not support it.</div>
 </aside>
 <div class="main">
-<div class="note" id="rm-msg" role="status">Press Select device to choose a nearby Bluetooth device.</div>
+<div class="note" id="rm-msg" role="status">Press Select device to choose a nearby DuckyESP.</div>
+<div class="rm-ind">
+<span class="rm-chip" id="rm-c-conn"><i></i><span>Bluetooth: not connected</span></span>
+<span class="rm-chip" id="rm-c-auth"><i></i><span>Authentication: none</span></span>
+</div>
 <dl class="info" id="rm-info">
 <div><dt>Device name</dt><dd id="rm-name">-</dd></div>
 <div><dt>Device ID</dt><dd id="rm-id">-</dd></div>
-<div><dt>Connection</dt><dd id="rm-status">Not connected</dd></div>
+<div><dt>Bluetooth connection</dt><dd id="rm-status">Not connected</dd></div>
 <div><dt>GATT server</dt><dd id="rm-gatt">No</dd></div>
+<div><dt>Authentication</dt><dd id="rm-authst">-</dd></div>
+<div><dt>Device information</dt><dd id="rm-infoav">Unavailable</dd></div>
 </dl>
-<div class="note warn"><b>Authenticated communication is not implemented.</b> This page contains no verified DuckyESP Bluetooth service UUID, characteristic UUIDs or PIN protocol, so it only opens and closes a connection and sends or reads no data. To add more, the following is needed from the firmware source or documentation: the service UUID, each characteristic UUID with its read, write and notify properties, how the PIN is checked and the message format, and the advertised device name or service UUID to use as a chooser filter. Web Bluetooth also requires service UUIDs to be declared when the device is requested.</div>
+<dl class="rm-grid" id="rm-dash">
+<div class="rm-tile"><dt>Firmware version</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Battery</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Output mode</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Device status</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Execution state</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Last error</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Device name (firmware)</dt><dd class="dim">-</dd></div>
+</dl>
+<div>
+<div class="prog" aria-hidden="true"><div class="fill" id="rm-fill"></div></div>
+<div class="pl"><span>Execution progress</span><span id="rm-prog">-</span></div>
+</div>
+<div class="note warn" id="rm-layout" hidden><b>Values are shown as raw bytes.</b> Replies are length-checked and CRC-verified, but the firmware reference lists the fields without byte offsets, widths, enum values or string encoding, so they are not decoded rather than guessed.</div>
+<pre class="rm-raw" id="rm-raw" aria-label="Raw device replies">-</pre>
+<div class="rm-soon">
+<div class="rm-lock"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Remote Script Upload &mdash; Coming Soon...<b>Unavailable</b></h4><p>Sending scripts to the device from this page is not available yet.</p></div>
+<div class="rm-lock"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Remote Execution &mdash; Coming Soon...<b>Unavailable</b></h4><p>Starting or stopping scripts from this page is not available yet.</p></div>
 </div>
 </div>
 </div>
+</div>
+<dialog class="rm-dlg" id="rm-dlg" aria-labelledby="rm-dlg-t">
+<form id="rm-form" autocomplete="off">
+<h3 id="rm-dlg-t">Device PIN</h3>
+<p>Enter the six-digit PIN of this DuckyESP. It is turned into a key in your browser and never sent, saved or logged.</p>
+<label for="rm-pin">PIN</label>
+<input id="rm-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+<div class="note" id="rm-dlg-msg" role="status"></div>
+<div class="rm-act"><button class="btn ghost" type="button" id="rm-dlg-x">Cancel</button><button class="btn primary" type="submit" id="rm-dlg-ok">Authenticate</button></div>
+</form>
+</dialog>
 </section>
 
 <div class="dotline" aria-hidden="true"></div>
@@ -764,18 +826,66 @@ if(id==='home')build();
 addEventListener('hashchange',showView);
 showView();
 
-const rmState=$('#rm-state'),rmSel=$('#rm-select'),rmDisc=$('#rm-disc'),rmMsg=$('#rm-msg');
+const rmState=$('#rm-state'),rmSel=$('#rm-select'),rmDisc=$('#rm-disc'),rmMsg=$('#rm-msg'),rmAuthBtn=$('#rm-auth');
+const rmDlg=$('#rm-dlg'),rmForm=$('#rm-form'),rmPin=$('#rm-pin'),rmDlgMsg=$('#rm-dlg-msg'),rmDlgOk=$('#rm-dlg-ok');
 const btOk='bluetooth'in navigator;
+const rmCryptoOk=!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+const RM_SVC='d5c70001-6b3e-4c0a-9a53-4d7e5e2f0001';
+const RM_RX='d5c70002-6b3e-4c0a-9a53-4d7e5e2f0001';
+const RM_TX='d5c70003-6b3e-4c0a-9a53-4d7e5e2f0001';
+const RM_OP=Object.freeze({HELLO:0x01,AUTH:0x02,GET_INFO:0x03,GET_STATUS:0x04,HELLO_RSP:0x81,AUTH_RSP:0x82});
+const RM_SEND=new Set([RM_OP.HELLO,RM_OP.AUTH,RM_OP.GET_INFO,RM_OP.GET_STATUS]);
+const RM_NEEDS_AUTH=new Set([RM_OP.GET_INFO,RM_OP.GET_STATUS]);
+const RM_MAXFAIL=5,RM_LOCKMS=30000,RM_TIMEOUT=6000,RM_POLL=3000;
+const rmEnc=new TextEncoder();
+const rmFails=new Map(),rmLocks=new Map();
+const rm={gen:0,rx:null,tx:null,buf:new Uint8Array(0),stale:0,pending:null,authed:false,authing:false,seq:0,poll:0,tick:0,gotInfo:false,gotStatus:false,miss:0,bad:0,maxFrame:0,quiet:false,raw:{info:'-',status:'-',other:'-'}};
 let btDev=null,btBusy=false,btManual=false;
 function rmNote(t,c=''){rmMsg.textContent=t;rmMsg.className='note '+c}
 function rmSetState(t,c=''){rmState.textContent=t;rmState.className=c}
 function btConnected(){return !!(btDev&&btDev.gatt&&btDev.gatt.connected)}
+function rmErr(m,n='ProtocolError'){return Object.assign(new Error(m),{name:n})}
+function rmHex(b){return Array.from(b,x=>x.toString(16).padStart(2,'0')).join(' ')}
+function rmCat(parts){let n=0;for(const p of parts)n+=p.length;const o=new Uint8Array(n);let i=0;for(const p of parts){o.set(p,i);i+=p.length}return o}
+function rmEq(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
+function rmCrc(b){let c=0xFFFF;for(let i=0;i<b.length;i++){c^=b[i]<<8;for(let k=0;k<8;k++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c}
+function rmBuild(op,seq,payload){
+if(!RM_SEND.has(op))throw rmErr('That request is not allowed.');
+const p=payload||new Uint8Array(0),n=p.length,f=new Uint8Array(8+n);
+f[0]=0xD5;f[1]=0x01;f[2]=op;f[3]=seq&255;f[4]=n&255;f[5]=n>>8;f.set(p,6);
+const c=rmCrc(f.subarray(0,6+n));
+f[6+n]=c&255;f[7+n]=c>>8;
+return f;
+}
+function rmLeft(){return Math.max(0,Math.ceil((((btDev&&rmLocks.get(btDev.id))||0)-Date.now())/1000))}
+function rmLockSet(ms){if(!btDev)return;rmLocks.set(btDev.id,Math.max(rmLocks.get(btDev.id)||0,Date.now()+ms))}
+function rmFmt(label,f){return label+'  op 0x'+f.op.toString(16).padStart(2,'0')+'  seq '+f.seq+'  len '+f.payload.length+'\n'+(f.payload.length?rmHex(f.payload):'(empty)')}
+function rmRaw(){
+$('#rm-raw').textContent='GET_INFO\n'+rm.raw.info+'\n\nGET_STATUS\n'+rm.raw.status+'\n\nLAST NOTIFICATION\n'+rm.raw.other+(rm.bad?'\n\nFrames rejected (bad CRC): '+rm.bad:'');
+}
+function rmDash(){
+const shown=rm.authed&&(rm.gotInfo||rm.gotStatus);
+document.querySelectorAll('#rm-dash dd').forEach(d=>{d.textContent=shown?'Not decoded':'-'});
+$('#rm-fill').style.width='0';
+$('#rm-prog').textContent=shown?'Not decoded':'-';
+$('#rm-layout').hidden=!shown;
+}
+function rmChip(id,cls,t){const c=$(id);c.className='rm-chip'+(cls?' '+cls:'');c.querySelector('span').textContent=t}
 function rmUi(){
+const c=btConnected();
 $('#rm-unsup').hidden=btOk;
-rmSel.disabled=!btOk||btBusy||btConnected();
-rmDisc.disabled=!btConnected()||btBusy;
-$('#rm-status').textContent=btBusy?'Working':btConnected()?'Connected':btDev?'Disconnected':'Not connected';
-$('#rm-gatt').textContent=btConnected()?'Connected':'No';
+rmSel.disabled=!btOk||btBusy||c;
+rmDisc.disabled=!c||btBusy;
+rmAuthBtn.disabled=!c||btBusy||rm.authed||!rmCryptoOk;
+const conn=btBusy&&!c?'Working':c?'Connected':btDev?'Disconnected':'Not connected';
+$('#rm-status').textContent=conn;
+$('#rm-gatt').textContent=c?'Connected':'No';
+const auth=rm.authed?'Authenticated':rm.authing?'Authenticating':c?'Not authenticated':'-';
+$('#rm-authst').textContent=auth;
+$('#rm-infoav').textContent=rm.authed?(rm.gotInfo?'Received (raw bytes)':'Requesting'):c?'Locked until authenticated':'Unavailable';
+rmChip('#rm-c-conn',c?'ok':btBusy?'warn':'','Bluetooth: '+conn.toLowerCase());
+rmChip('#rm-c-auth',rm.authed?'ok':rm.authing?'warn':c?'bad':'','Authentication: '+(rm.authed?'verified':rm.authing?'in progress':c?'required':'none'));
+rmDash();
 }
 function btMsg(e){
 const n=e&&e.name,m=e&&e.message?e.message:String(e);
@@ -783,21 +893,210 @@ if(n==='SecurityError')return 'The browser blocked Bluetooth here. Use https or 
 if(n==='NotAllowedError')return 'Bluetooth permission was denied, or Bluetooth is turned off.';
 if(n==='NetworkError')return 'Could not connect. Make sure the device is in range, powered, and not connected to another host.';
 if(n==='NotSupportedError')return 'This device or browser does not support the requested Bluetooth operation.';
+if(n==='NotFoundError')return 'The DuckyESP service or its characteristics were not found on this device.';
 return m;
 }
+function rmDlgRefresh(){
+const s=rmLeft();
+rmDlgOk.disabled=s>0||btBusy;
+rmPin.disabled=s>0;
+if(s>0){rmDlgMsg.textContent='Too many wrong PINs. Try again in '+s+' s.';rmDlgMsg.className='note warn';return}
+const left=RM_MAXFAIL-((btDev&&rmFails.get(btDev.id))||0);
+rmDlgMsg.textContent=left<RM_MAXFAIL?left+(left===1?' attempt':' attempts')+' left before a 30 second lockout.':'Five wrong PINs lock the device for 30 seconds.';
+rmDlgMsg.className='note';
+}
+function rmOpenDlg(){
+if(!btConnected()||rmDlg.open||!rmCryptoOk)return;
+rmPin.value='';
+rmDlgRefresh();
+clearInterval(rm.tick);rm.tick=setInterval(rmDlgRefresh,500);
+try{rmDlg.showModal()}catch(e){clearInterval(rm.tick);rmNote('The PIN dialog could not be opened in this browser.','bad');return}
+setTimeout(()=>{if(!rmPin.disabled)rmPin.focus()},0);
+}
+function rmCloseDlg(){clearInterval(rm.tick);rmPin.value='';if(rmDlg.open)rmDlg.close()}
+function rmCleanup(){
+rm.gen++;
+clearTimeout(rm.poll);clearTimeout(rm.stale);clearInterval(rm.tick);
+const p=rm.pending;rm.pending=null;
+if(p){clearTimeout(p.t);p.rej(rmErr('Disconnected.'))}
+if(rm.tx){
+rm.tx.removeEventListener('characteristicvaluechanged',rmOnTx);
+if(btConnected())rm.tx.stopNotifications().catch(()=>{});
+}
+rm.rx=null;rm.tx=null;
+rm.buf=new Uint8Array(0);
+rm.authed=false;rm.authing=false;rm.gotInfo=false;rm.gotStatus=false;rm.miss=0;rm.bad=0;rm.maxFrame=0;
+rm.raw={info:'-',status:'-',other:'-'};
+rmCloseDlg();
+rmRaw();
+}
+function rmOnFrame(f){
+const p=rm.pending;
+if(p&&p.accept(f)){clearTimeout(p.t);rm.pending=null;p.res(f);return}
+if(rm.authed){rm.raw.other=rmFmt('Notification',f);rmRaw()}
+}
+function rmFeed(chunk){
+const gen=rm.gen,bad=rm.bad;
+const lim=(rm.maxFrame||1024)+8;
+let b=rmCat([rm.buf,chunk]);
+for(;;){
+let s=0;
+while(s<b.length&&b[s]!==0xD5)s++;
+if(s)b=b.subarray(s);
+if(b.length<6)break;
+if(b[1]!==0x01){b=b.subarray(1);continue}
+const n=b[4]|(b[5]<<8),t=8+n;
+if(t>lim){b=b.subarray(1);continue}
+if(b.length<t)break;
+if(rmCrc(b.subarray(0,t-2))!==(b[t-2]|(b[t-1]<<8))){rm.bad++;b=b.subarray(1);continue}
+const f={op:b[2],seq:b[3],payload:b.slice(6,t-2)};
+b=b.subarray(t);
+rm.buf=b.slice();
+rmOnFrame(f);
+if(rm.gen!==gen)return;
+}
+clearTimeout(rm.stale);
+rm.buf=b.length>4096?new Uint8Array(0):b.slice();
+if(rm.buf.length)rm.stale=setTimeout(()=>{rm.buf=new Uint8Array(0)},2000);
+if(rm.bad!==bad)rmRaw();
+}
+function rmOnTx(e){
+const v=e.target.value;
+if(!v)return;
+rmFeed(new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)));
+}
+function rmRequest(op,payload,accept){
+return new Promise((res,rej)=>{
+if(!RM_SEND.has(op)||(RM_NEEDS_AUTH.has(op)&&!rm.authed)){rej(rmErr('That request is not allowed.'));return}
+if(rm.pending||!rm.rx||!btConnected()){rej(rmErr('The device is busy or not connected.'));return}
+rm.seq=(rm.seq+1)&255;
+const frame=rmBuild(op,rm.seq,payload);
+const t=setTimeout(()=>{if(rm.pending&&rm.pending.t===t){rm.pending=null;rej(rmErr('The device did not answer in time.','TimeoutError'))}},RM_TIMEOUT);
+rm.pending={accept,res,rej,t};
+const w=rm.rx.writeValueWithResponse?rm.rx.writeValueWithResponse(frame):rm.rx.writeValue(frame);
+w.catch(e=>{if(rm.pending&&rm.pending.t===t){rm.pending=null;clearTimeout(t);rej(e)}});
+});
+}
+async function rmHello(){
+const f=await rmRequest(RM_OP.HELLO,null,x=>x.op===RM_OP.HELLO_RSP);
+const p=f.payload;
+if(p.length<37)throw rmErr('The device sent an incomplete hello reply.');
+const v=new DataView(p.buffer,p.byteOffset,p.byteLength);
+const h={proto:p[0],max:v.getUint16(1,true),salt:p.slice(3,19),nonce:p.slice(19,35),lock:v.getUint16(35,true)};
+if(h.proto!==1)throw rmErr('The device speaks protocol version '+h.proto+'. This page supports version 1.');
+if(h.max<48||h.max>4096)throw rmErr('The device reported an invalid maximum frame size.');
+rm.maxFrame=h.max;
+if(h.lock>0)rmLockSet(h.lock*1000);
+return h;
+}
+async function rmAuth(h,pin){
+const cn=crypto.getRandomValues(new Uint8Array(16));
+const pb=rmEnc.encode(pin);
+let bits=null;
+try{
+const km=await crypto.subtle.importKey('raw',pb,'PBKDF2',false,['deriveBits']);
+bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:h.salt,iterations:10000},km,256));
+const key=await crypto.subtle.importKey('raw',bits,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+const sign=m=>crypto.subtle.sign('HMAC',key,m).then(r=>new Uint8Array(r));
+const mac=await sign(rmCat([rmEnc.encode('C'),h.nonce,cn]));
+const f=await rmRequest(RM_OP.AUTH,rmCat([cn,mac]),x=>x.op===RM_OP.AUTH_RSP);
+if(f.payload.length<33)return{ok:false};
+const proof=await sign(rmCat([rmEnc.encode('S'),cn,h.nonce]));
+return{ok:rmEq(f.payload.subarray(1,33),proof)};
+}finally{
+pb.fill(0);cn.fill(0);h.nonce.fill(0);h.salt.fill(0);
+if(bits)bits.fill(0);
+}
+}
+async function rmLogin(pin){
+if(!btConnected()||btBusy||rm.authed)return;
+const gen=rm.gen,id=btDev.id;
+btBusy=true;rm.authing=true;rmUi();
+rmSetState('Authenticating','warn');rmNote('Checking the PIN with the device...');
+let out;
+try{
+const h=await rmHello();
+if(gen!==rm.gen)return;
+if(rmLeft()>0)out='locked';
+else{
+const r=await rmAuth(h,pin);
+if(gen!==rm.gen)return;
+if(r.ok){out='ok';rm.authed=true;rmFails.delete(id)}
+else{
+out='bad';
+const n=(rmFails.get(id)||0)+1;
+if(n>=RM_MAXFAIL){rmFails.delete(id);rmLockSet(RM_LOCKMS)}else rmFails.set(id,n);
+}
+}
+}catch(e){
+if(gen!==rm.gen)return;
+btBusy=false;rm.authing=false;rmUi();
+rmSetState('Connected','warn');rmNote(btMsg(e),'bad');
+return;
+}
+btBusy=false;rm.authing=false;rmUi();
+if(out==='ok'){
+rmSetState('Authenticated','ok');
+rmNote('Authenticated. The device also proved that it knows the PIN.','ok');
+rmStart();
+return;
+}
+rmSetState(out==='locked'?'Locked':'Connected','warn');
+if(out==='locked')rmNote('The device is locked after wrong PINs. Wait for the countdown, then try again.','warn');
+else rmNote(rmLeft()>0?'Wrong PIN. The device is locked for 30 seconds.':'Wrong PIN.','bad');
+rmOpenDlg();
+}
+async function rmFetch(kind){
+const gen=rm.gen,info=kind==='info';
+try{
+const f=await rmRequest(info?RM_OP.GET_INFO:RM_OP.GET_STATUS,null,()=>true);
+if(gen!==rm.gen)return;
+rm.raw[kind]=rmFmt('Reply',f);
+if(info)rm.gotInfo=true;else rm.gotStatus=true;
+rm.miss=0;
+rmRaw();rmUi();
+}catch(e){
+if(gen!==rm.gen)return;
+if(!info)rm.miss++;
+rmNote(btMsg(e),'warn');
+}
+}
+function rmPollNext(){
+clearTimeout(rm.poll);
+const gen=rm.gen;
+rm.poll=setTimeout(async()=>{
+if(!rm.authed||gen!==rm.gen)return;
+if(!document.hidden&&$('#remote').classList.contains('on')&&!rm.pending&&!btBusy)await rmFetch('status');
+if(rm.authed&&gen===rm.gen&&rm.miss<3)rmPollNext();
+},RM_POLL);
+}
+async function rmStart(){
+const gen=rm.gen;
+rm.miss=0;
+await rmFetch('info');
+if(gen!==rm.gen)return;
+await rmFetch('status');
+if(gen!==rm.gen)return;
+rmPollNext();
+}
 function onBtDrop(){
+rmCleanup();
+btBusy=false;
+if(rm.quiet){rm.quiet=false;rmUi();return}
 rmSetState('Disconnected');
 if(btManual){btManual=false;rmNote('Disconnected.')}else rmNote('The device disconnected.','warn');
 rmUi();
 }
 async function rmPick(){
 if(!btOk||btBusy||btConnected())return;
-btBusy=true;rmUi();rmSetState('Choosing','warn');rmNote('Choose a device in the browser dialog.');
+rmCleanup();rm.quiet=false;
+const gen=rm.gen;
+btBusy=true;rmUi();rmSetState('Choosing','warn');rmNote('Choose a DuckyESP in the browser dialog.');
 let dev;
-try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true})}
+try{dev=await navigator.bluetooth.requestDevice({filters:[{services:[RM_SVC]}]})}
 catch(e){
 btBusy=false;
-if(e&&e.name==='NotFoundError'){rmSetState('Idle');rmNote('No device was selected or none was found.')}
+if(e&&e.name==='NotFoundError'){rmSetState('Idle');rmNote('No DuckyESP was selected or found. Make sure it is powered, in range and advertising.')}
 else{rmSetState('Failed','bad');rmNote(btMsg(e),'bad')}
 rmUi();return;
 }
@@ -806,25 +1105,62 @@ btDev=dev;dev.addEventListener('gattserverdisconnected',onBtDrop);
 $('#rm-name').textContent=dev.name||'Unnamed device';
 $('#rm-id').textContent=dev.id||'-';
 rmSetState('Connecting','warn');rmNote('Connecting to '+(dev.name||'the selected device')+'...');
+rmUi();
 try{
-await dev.gatt.connect();
-rmSetState('Connected','ok');
-rmNote('Connected to '+(dev.name||'the selected device')+'. Only a GATT connection was opened; no data is sent or read because no verified DuckyESP service or characteristic is known to this page.','ok');
+const srv=await dev.gatt.connect();
+if(gen!==rm.gen)return;
+rmUi();
+rmSetState('Handshake','warn');rmNote('Connected. Looking for the DuckyESP service...');
+const svc=await srv.getPrimaryService(RM_SVC);
+const rx=await svc.getCharacteristic(RM_RX);
+const tx=await svc.getCharacteristic(RM_TX);
+if(gen!==rm.gen)return;
+if(!(rx.properties.write||rx.properties.writeWithoutResponse))throw rmErr('The device RX characteristic is not writable.');
+if(!tx.properties.notify)throw rmErr('The device TX characteristic does not support notifications, so no replies can be received.');
+rm.rx=rx;rm.tx=tx;
+tx.addEventListener('characteristicvaluechanged',rmOnTx);
+await tx.startNotifications();
+if(gen!==rm.gen)return;
+await rmHello();
+if(gen!==rm.gen)return;
 }catch(e){
+if(gen!==rm.gen)return;
 rmSetState('Failed','bad');rmNote(btMsg(e),'bad');
+const was=btConnected();
+if(was)rm.quiet=true;
+rmCleanup();
+if(was){try{dev.gatt.disconnect()}catch(x){rm.quiet=false}}
+btBusy=false;rmUi();
+return;
 }
 btBusy=false;rmUi();
+if(!rmCryptoOk){rmSetState('Connected','warn');rmNote('Connected, but PIN authentication needs Web Crypto, which the browser only offers over https or localhost.','warn');return}
+rmSetState('PIN required','warn');rmNote('Connected. Enter the device PIN to continue.');
+rmOpenDlg();
 }
 function rmDrop(){
 if(!btConnected())return;
 btManual=true;
+rmCleanup();
 try{btDev.gatt.disconnect()}catch(e){btManual=false;rmNote(btMsg(e),'bad')}
 rmUi();
 }
+rmForm.addEventListener('submit',e=>{
+e.preventDefault();
+const pin=rmPin.value;
+rmPin.value='';
+if(!/^\d{6}$/.test(pin)){rmDlgMsg.textContent='Enter exactly six digits.';rmDlgMsg.className='note bad';return}
+rmCloseDlg();
+rmLogin(pin);
+});
+$('#rm-dlg-x').addEventListener('click',()=>{rmCloseDlg();if(btConnected()&&!rm.authed){rmSetState('Connected','warn');rmNote('Not authenticated. Press Enter PIN to sign in.','warn')}});
+rmDlg.addEventListener('close',()=>{clearInterval(rm.tick);rmPin.value=''});
 rmSel.addEventListener('click',rmPick);
 rmDisc.addEventListener('click',rmDrop);
+rmAuthBtn.addEventListener('click',rmOpenDlg);
+addEventListener('pagehide',()=>{if(btConnected()){rmCleanup();try{btDev.gatt.disconnect()}catch(e){}}});
 if(btOk&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>{if(!a){rmNote('No Bluetooth adapter was detected, or Bluetooth is turned off.','warn')}}).catch(()=>{});
-rmUi();
+rmRaw();rmUi();
 
 const pwaBtn=$('#pwa-btn'),pwaMsg=$('#pwa-msg'),swMsg=$('#sw-msg');
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
