@@ -28,9 +28,7 @@ void DeviceStateManager::tick(uint32_t now) {
         executor_.abort(now);
         return;
     }
-    if ((s == ExecState::Running || s == ExecState::Paused) &&
-        ((config_.outputMode == kOutputModeBle) || config_.stopOnDisconnect) &&
-        !platform_.usbReady()) {
+    if (config_.outputMode == kOutputModeBle && (s == ExecState::Running || s == ExecState::Paused) && !platform_.usbReady()) {
         executor_.abort(now);
         return;
     }

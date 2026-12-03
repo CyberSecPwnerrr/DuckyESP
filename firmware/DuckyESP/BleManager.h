@@ -75,6 +75,7 @@ private:
     const char* advertisedName() const;
     size_t linkLimit() const;
     size_t activeLinks();
+    size_t connectableLinkCount();
     bool isBlocked(const uint8_t address[6], uint32_t now);
     void addBlock(const uint8_t address[6], uint32_t now);
     void closeLink(uint16_t connId, const ble_addr_t& peer, bool forgetBond);

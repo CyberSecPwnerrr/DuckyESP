@@ -9,43 +9,14 @@
 namespace {
 
 const uint8_t kReportMap[] = {
-    0x05, 0x01,
-    0x09, 0x06,
-    0xA1, 0x01,
-    0x85, 0x01,
-    0x05, 0x07,
-    0x19, 0xE0,
-    0x29, 0xE7,
-    0x15, 0x00,
-    0x25, 0x01,
-    0x75, 0x01,
-    0x95, 0x08,
-    0x81, 0x02,
-    0x95, 0x01,
-    0x75, 0x08,
-    0x81, 0x01,
-    0x95, 0x05,
-    0x75, 0x01,
-    0x05, 0x08,
-    0x19, 0x01,
-    0x29, 0x05,
-    0x91, 0x02,
-    0x95, 0x01,
-    0x75, 0x03,
-    0x91, 0x01,
-    0x95, 0x06,
-    0x75, 0x08,
-    0x15, 0x00,
-    0x25, 0x65,
-    0x05, 0x07,
-    0x19, 0x00,
-    0x29, 0x65,
-    0x81, 0x00,
-    0xC0
-};
+    0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01,
+    0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+    0x95, 0x01, 0x75, 0x08, 0x81, 0x01,
+    0x95, 0x06, 0x75, 0x08, 0x15, 0x00, 0x25, 0x65, 0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x81, 0x00,
+    0xC0};
 
 constexpr uint8_t kHidReportId = 1;
-constexpr uint32_t kHidReportGapMs = 12;
+constexpr uint32_t kHidReportGapMs = 6;
 
 void toDisplayOrder(const uint8_t native[6], uint8_t display[6]) {
     for (int i = 0; i < 6; i++) {
@@ -122,10 +93,9 @@ void BleManager::begin() {
 
     hid_ = new BLEHIDDevice(server_);
     input_ = hid_->inputReport(kHidReportId);
-    hid_->outputReport(kHidReportId);
     hid_->manufacturer()->setValue("DuckyESP");
     hid_->pnp(0x02, 0xE502, 0xA111, 0x0210);
-    hid_->hidInfo(0x00, 0x02);
+    hid_->hidInfo(0x00, 0x01);
     hid_->reportMap(const_cast<uint8_t*>(kReportMap), sizeof(kReportMap));
     hid_->startServices();
     hid_->setBatteryLevel(100);
@@ -141,7 +111,6 @@ void BleManager::startAdvertising() {
     advData.setFlags(ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT);
     if (device_.config().outputMode == duckyesp::kOutputModeBle) {
         advData.setAppearance(duckyesp::kBleKeyboardAppearance);
-        advData.setCompleteServices(BLEUUID((uint16_t)0x1812));
     }
     advData.setCompleteServices(BLEUUID(duckyesp::kServiceUuid));
     BLEAdvertisementData scanData;
@@ -250,15 +219,7 @@ bool BleManager::sendHidReport(const uint8_t report[8]) {
     if (input_ == nullptr) {
         return false;
     }
-    size_t count = 0;
-    xSemaphoreTake(mutex_, portMAX_DELAY);
-    for (size_t i = 0; i < kLinkSlots; i++) {
-        if (links_[i].used && !links_[i].reject && !links_[i].closing && static_cast<int32_t>(links_[i].connId) != controller_) {
-            count++;
-        }
-    }
-    xSemaphoreGive(mutex_);
-    if (count == 0) {
+    if (connectableLinkCount() == 0) {
         return false;
     }
     input_->setValue(report, 8);
@@ -283,9 +244,31 @@ size_t BleManager::listHosts(duckyesp::HostInfo* out, size_t capacity) {
     return n;
 }
 
+size_t BleManager::connectableLinkCount() {
+    // A link can receive HID reports whether or not it is also the app's control
+    // connection: on Android (and most OSes), the app's custom control connection and
+    // the OS's own Bluetooth-HID link to the same phone are the same underlying BLE
+    // connection, so a phone that both runs the app and receives keystrokes is the
+    // normal case, not an exception. notify() only reaches peers that have actually
+    // subscribed to this characteristic, so treating this link as usable here is
+    // harmless even before any subscription happens.
+    size_t count = 0;
+    xSemaphoreTake(mutex_, portMAX_DELAY);
+    for (size_t i = 0; i < kLinkSlots; i++) {
+        if (links_[i].used && !links_[i].reject && !links_[i].closing) {
+            count++;
+        }
+    }
+    xSemaphoreGive(mutex_);
+    return count;
+}
+
 bool BleManager::hostConnected() {
-    duckyesp::HostInfo one;
-    return listHosts(&one, 1) > 0;
+    // Used only to decide whether BLE output can keep running (see EspPlatform::usbReady()
+    // and DeviceStateManager::tick()): any usable link counts, including the controller's
+    // own. This is deliberately NOT listHosts() > 0, which excludes the controller because
+    // it is reported to the app as "other paired hosts" and must stay that way for that UI.
+    return connectableLinkCount() > 0;
 }
 
 bool BleManager::kickHost(const uint8_t address[6]) {
@@ -332,11 +315,6 @@ void BleManager::onConnect(BLEServer* server, ble_gap_conn_desc* desc) {
     uint32_t now = millis();
     uint16_t connId = desc->conn_handle;
     bool placed = false;
-    const ble_addr_t& peer = (desc->peer_id_addr.type <= BLE_ADDR_RANDOM &&
-                              (desc->peer_id_addr.val[0] | desc->peer_id_addr.val[1] | desc->peer_id_addr.val[2] |
-                               desc->peer_id_addr.val[3] | desc->peer_id_addr.val[4] | desc->peer_id_addr.val[5]) != 0)
-                                 ? desc->peer_id_addr
-                                 : desc->peer_ota_addr;
     xSemaphoreTake(mutex_, portMAX_DELAY);
     for (size_t i = 0; i < kLinkSlots; i++) {
         if (!links_[i].used) {
@@ -344,8 +322,8 @@ void BleManager::onConnect(BLEServer* server, ble_gap_conn_desc* desc) {
             links_[i].closing = false;
             links_[i].connId = connId;
             links_[i].sinceMs = now;
-            links_[i].peer = peer;
-            toDisplayOrder(peer.val, links_[i].address);
+            links_[i].peer = desc->peer_id_addr;
+            toDisplayOrder(desc->peer_id_addr.val, links_[i].address);
             size_t active = 0;
             for (size_t j = 0; j < kLinkSlots; j++) {
                 if (links_[j].used && !links_[j].reject) {

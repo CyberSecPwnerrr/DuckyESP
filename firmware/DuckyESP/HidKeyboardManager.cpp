@@ -1,9 +1,6 @@
 #include "HidKeyboardManager.h"
-#include <string.h>
 
-#if SOC_USB_OTG_SUPPORTED && CONFIG_TINYUSB_ENABLED
-#include "tusb.h"
-#endif
+#include <string.h>
 
 HidKeyboardManager* HidKeyboardManager::instance_ = nullptr;
 
@@ -38,31 +35,12 @@ void HidKeyboardManager::begin() {
     USB.onEvent(onUsbEvent);
     keyboard_.begin();
     USB.begin();
-#if SOC_USB_OTG_SUPPORTED && CONFIG_TINYUSB_ENABLED
-    if ((bool)USB || tud_mounted()) {
-        usbReady_.store(true);
-    }
-#endif
-}
-
-bool HidKeyboardManager::usbReady() const {
-#if SOC_USB_OTG_SUPPORTED && CONFIG_TINYUSB_ENABLED
-    if ((bool)USB || tud_mounted()) {
-        return true;
-    }
-#endif
-    return usbReady_.load();
 }
 
 bool HidKeyboardManager::sendReport(uint8_t modifiers, const uint8_t keys[6]) {
     if (blocked_.load()) {
         return false;
     }
-#if SOC_USB_OTG_SUPPORTED && CONFIG_TINYUSB_ENABLED
-    if (tud_suspended()) {
-        tud_remote_wakeup();
-    }
-#endif
     KeyReport report;
     memset(&report, 0, sizeof(report));
     report.modifiers = modifiers;

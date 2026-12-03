@@ -4,18 +4,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duckyesp.app.data.ConnectionState
 import com.duckyesp.app.data.DeviceRepository
+import com.duckyesp.app.data.FirmwareUpdateRepository
 import com.duckyesp.app.data.ScriptRepository
 import com.duckyesp.app.data.prefs.AppSettings
 import com.duckyesp.app.data.prefs.SettingsRepository
+import com.duckyesp.app.data.prefs.TargetDevice
 import com.duckyesp.app.domain.error.DuckyException
 import com.duckyesp.app.domain.exec.ExecutionControls
+import com.duckyesp.app.domain.firmware.FirmwareUpdateState
+import com.duckyesp.app.domain.firmware.FirmwareVersion
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.model.Script
 import com.duckyesp.app.domain.protocol.BleHost
 import com.duckyesp.app.domain.protocol.DeviceInfo
 import com.duckyesp.app.domain.protocol.DeviceStatus
 import com.duckyesp.app.domain.protocol.OutputMode
+import com.duckyesp.app.domain.script.CompatibilityReport
+import com.duckyesp.app.domain.script.DeviceCapabilities
 import com.duckyesp.app.domain.script.ParsedScript
+import com.duckyesp.app.domain.script.ScriptCompatibility
 import com.duckyesp.app.domain.script.ScriptParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -47,12 +54,14 @@ data class HomeUiState(
     val message: String? = null,
     val mode: OutputMode = OutputMode.USB,
     val bleName: String = "",
-    val hosts: List<BleHost> = emptyList()
+    val hosts: List<BleHost> = emptyList(),
+    val compatibility: CompatibilityReport = CompatibilityReport.Empty,
+    val firmware: FirmwareUpdateState = FirmwareUpdateState()
 ) {
     val connected: Boolean get() = connection is ConnectionState.Connected
     val running: Boolean get() = status.state.isActive
     val canStart: Boolean
-        get() = connected && selected != null && parsed?.isValid == true && phase == RunPhase.IDLE &&
+        get() = connected && selected != null && parsed?.isValid == true && !compatibility.blocked && phase == RunPhase.IDLE &&
             !status.state.isActive && status.usbReady
     val expectedDurationMs: Long?
         get() = parsed?.takeIf { it.isValid }?.let {
@@ -70,7 +79,8 @@ private data class Transient(
 class HomeViewModel(
     private val device: DeviceRepository,
     private val scripts: ScriptRepository,
-    private val settings: SettingsRepository
+    private val settings: SettingsRepository,
+    private val firmwareUpdates: FirmwareUpdateRepository
 ) : ViewModel() {
 
     private val transient = MutableStateFlow(Transient())
@@ -83,7 +93,8 @@ class HomeViewModel(
         scripts.observeAll(),
         settings.settings,
         transient,
-        device.hosts
+        device.hosts,
+        firmwareUpdates.state
     ) { values ->
         val connection = values[0] as ConnectionState
         val info = values[1] as DeviceInfo?
@@ -94,9 +105,20 @@ class HomeViewModel(
         val t = values[5] as Transient
         @Suppress("UNCHECKED_CAST")
         val hostList = values[6] as List<BleHost>
+        val firmware = values[7] as FirmwareUpdateState
         val selected = list.firstOrNull { it.id == prefs.selectedScriptId } ?: list.maxByOrNull { it.updatedAt }
         val parsed = selected?.let { ScriptParser.parse(it.content, it.layout) }
         val connected = connection is ConnectionState.Connected
+        val compatibility = if (selected != null && parsed != null) {
+            ScriptCompatibility.check(
+                parsed = parsed,
+                byteCount = selected.byteCount,
+                device = info?.takeIf { connected }?.let {
+                    DeviceCapabilities(FirmwareVersion(it.firmwareMajor, it.firmwareMinor, it.firmwarePatch), it.maxScriptBytes)
+                },
+                phoneTarget = prefs.targetDevice == TargetDevice.PHONE
+            )
+        } else CompatibilityReport.Empty
         HomeUiState(
             connection = connection,
             deviceName = (connection as? ConnectionState.Connected)?.name?.takeIf { it.isNotBlank() } ?: info?.name ?: "DuckyESP",
@@ -113,7 +135,9 @@ class HomeViewModel(
             message = t.message,
             mode = info?.outputMode ?: prefs.outputMode,
             bleName = info?.bleName ?: prefs.bleName,
-            hosts = hostList
+            hosts = hostList,
+            compatibility = compatibility,
+            firmware = firmware
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
 
@@ -124,6 +148,10 @@ class HomeViewModel(
     fun setLayout(layout: KeyboardLayout) {
         val script = state.value.selected ?: return
         viewModelScope.launch { scripts.setLayout(script.id, layout) }
+    }
+
+    fun setTarget(target: TargetDevice) {
+        viewModelScope.launch { settings.setTargetDevice(target) }
     }
 
     fun dismissMessage() {
@@ -196,4 +224,6 @@ class HomeViewModel(
     fun kickAllHosts() = control { device.kickAllHosts() }
 
     fun reconnect() = device.reconnect()
+
+    fun dismissFirmware(version: String) = firmwareUpdates.dismiss(version)
 }

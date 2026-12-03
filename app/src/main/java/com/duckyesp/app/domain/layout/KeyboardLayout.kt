@@ -2,7 +2,11 @@ package com.duckyesp.app.domain.layout
 
 enum class KeyboardLayout(val id: Int, val label: String, val displayName: String) {
     EN(0, "EN", "English (US)"),
-    DE(1, "DE", "German (QWERTZ)");
+    DE(1, "DE", "German (QWERTZ)"),
+    GB(2, "GB", "English (UK)"),
+    FR(3, "FR", "French (AZERTY)"),
+    ES(4, "ES", "Spanish (ES)"),
+    IT(5, "IT", "Italian (IT)");
 
     companion object {
         fun fromId(id: Int): KeyboardLayout? = entries.firstOrNull { it.id == id }
@@ -26,7 +30,11 @@ object KeyboardLayoutMapper {
     private val tables: Map<KeyboardLayout, Map<Int, KeyStroke>> by lazy {
         mapOf(
             KeyboardLayout.EN to decode(LayoutTables.EN),
-            KeyboardLayout.DE to decode(LayoutTables.DE)
+            KeyboardLayout.DE to decode(LayoutTables.DE),
+            KeyboardLayout.GB to decode(LayoutTables.GB),
+            KeyboardLayout.FR to decode(LayoutTables.FR),
+            KeyboardLayout.ES to decode(LayoutTables.ES),
+            KeyboardLayout.IT to decode(LayoutTables.IT)
         )
     }
 

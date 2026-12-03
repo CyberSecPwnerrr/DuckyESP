@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duckyesp.app.data.ConnectionState
 import com.duckyesp.app.data.DeviceRepository
+import com.duckyesp.app.data.prefs.AppPalette
 import com.duckyesp.app.data.prefs.AppSettings
 import com.duckyesp.app.data.prefs.SettingsRepository
 import com.duckyesp.app.data.prefs.ThemeMode
@@ -41,6 +42,10 @@ class SettingsViewModel(
     fun setThemeMode(mode: ThemeMode) = launch { settings.setThemeMode(mode) }
 
     fun setDynamicColor(enabled: Boolean) = launch { settings.setDynamicColor(enabled) }
+
+    fun setPalette(palette: AppPalette) = launch { settings.setPalette(palette) }
+
+    fun setAmoled(enabled: Boolean) = launch { settings.setAmoled(enabled) }
 
     fun setDefaultLayout(layout: KeyboardLayout) = launch { settings.setDefaultLayout(layout) }
 

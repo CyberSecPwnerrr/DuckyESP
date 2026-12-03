@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.duckyesp.app.domain.firmware.FirmwareRelease
+import com.duckyesp.app.domain.firmware.FirmwareVersion
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.protocol.DeviceDefaults
 import com.duckyesp.app.domain.protocol.OutputMode
@@ -21,6 +23,20 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System default"),
     LIGHT("Light"),
     DARK("Dark")
+}
+
+enum class AppPalette(val label: String, val swatch: Long) {
+    DUCK("Duck", 0xFFFFC53D),
+    OCEAN("Ocean", 0xFF4FA8E8),
+    FOREST("Forest", 0xFF5DBB6E),
+    ROSE("Rose", 0xFFE8688A),
+    VIOLET("Violet", 0xFF9B7BE8),
+    GRAPHITE("Graphite", 0xFF9AA3AD)
+}
+
+enum class TargetDevice(val label: String, val noun: String) {
+    COMPUTER("Computer", "computer"),
+    PHONE("Phone", "phone")
 }
 
 data class LastExecution(val timestamp: Long, val scriptName: String, val outcome: String)
@@ -43,7 +59,13 @@ data class AppSettings(
     val editorSyntaxHighlight: Boolean = true,
     val outputMode: OutputMode = OutputMode.USB,
     val bleName: String = DeviceDefaults.BLE_NAME,
-    val lastExecution: LastExecution? = null
+    val targetDevice: TargetDevice = TargetDevice.COMPUTER,
+    val lastExecution: LastExecution? = null,
+    val palette: AppPalette = AppPalette.DUCK,
+    val amoled: Boolean = false,
+    val latestFirmware: FirmwareRelease? = null,
+    val firmwareCheckedAt: Long = 0L,
+    val dismissedFirmware: String? = null
 )
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "duckyesp_settings")
@@ -69,9 +91,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val editorHighlight = booleanPreferencesKey("editor_highlight")
         val outputMode = stringPreferencesKey("output_mode")
         val bleName = stringPreferencesKey("ble_name")
+        val targetDevice = stringPreferencesKey("target_device")
         val lastExecTime = longPreferencesKey("last_exec_time")
         val lastExecName = stringPreferencesKey("last_exec_name")
         val lastExecOutcome = stringPreferencesKey("last_exec_outcome")
+        val palette = stringPreferencesKey("palette")
+        val amoled = booleanPreferencesKey("amoled")
+        val fwTag = stringPreferencesKey("fw_latest_tag")
+        val fwName = stringPreferencesKey("fw_latest_name")
+        val fwUrl = stringPreferencesKey("fw_latest_url")
+        val fwChecked = longPreferencesKey("fw_checked_at")
+        val fwDismissed = stringPreferencesKey("fw_dismissed")
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -97,13 +127,43 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 editorSyntaxHighlight = p[Keys.editorHighlight] ?: defaults.editorSyntaxHighlight,
                 outputMode = p[Keys.outputMode]?.let { runCatching { OutputMode.valueOf(it) }.getOrNull() } ?: defaults.outputMode,
                 bleName = p[Keys.bleName]?.takeIf { DeviceDefaults.isValidName(it) } ?: defaults.bleName,
+                targetDevice = p[Keys.targetDevice]?.let { runCatching { TargetDevice.valueOf(it) }.getOrNull() } ?: defaults.targetDevice,
                 lastExecution = if (execTime != null) {
                     LastExecution(execTime, p[Keys.lastExecName] ?: "Script", p[Keys.lastExecOutcome] ?: "Finished")
-                } else null
+                } else null,
+                palette = p[Keys.palette]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: defaults.palette,
+                amoled = p[Keys.amoled] ?: defaults.amoled,
+                latestFirmware = p[Keys.fwTag]?.let { tag ->
+                    val url = p[Keys.fwUrl]
+                    val version = FirmwareVersion.parse(tag)
+                    if (url != null && version != null) FirmwareRelease(version, tag, p[Keys.fwName] ?: tag, url) else null
+                },
+                firmwareCheckedAt = p[Keys.fwChecked] ?: 0L,
+                dismissedFirmware = p[Keys.fwDismissed]
             )
         }
 
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.themeMode] = mode.name }
+
+    suspend fun setPalette(palette: AppPalette) = store.edit { it[Keys.palette] = palette.name }
+
+    suspend fun setAmoled(enabled: Boolean) = store.edit { it[Keys.amoled] = enabled }
+
+    suspend fun recordFirmwareCheck(release: FirmwareRelease, checkedAt: Long) = store.edit {
+        it[Keys.fwTag] = release.tag
+        it[Keys.fwName] = release.name
+        it[Keys.fwUrl] = release.url
+        it[Keys.fwChecked] = checkedAt
+    }
+
+    suspend fun recordFirmwareCheckWithoutRelease(checkedAt: Long) = store.edit {
+        it.remove(Keys.fwTag)
+        it.remove(Keys.fwName)
+        it.remove(Keys.fwUrl)
+        it[Keys.fwChecked] = checkedAt
+    }
+
+    suspend fun dismissFirmware(version: String) = store.edit { it[Keys.fwDismissed] = version }
 
     suspend fun setDynamicColor(enabled: Boolean) = store.edit { it[Keys.dynamicColor] = enabled }
 
@@ -139,6 +199,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setOutputMode(mode: OutputMode) = store.edit { it[Keys.outputMode] = mode.name }
 
     suspend fun setBleName(name: String) = store.edit { it[Keys.bleName] = name }
+
+    suspend fun setTargetDevice(target: TargetDevice) = store.edit { it[Keys.targetDevice] = target.name }
 
     suspend fun setEditorSyntaxHighlight(enabled: Boolean) = store.edit { it[Keys.editorHighlight] = enabled }
 

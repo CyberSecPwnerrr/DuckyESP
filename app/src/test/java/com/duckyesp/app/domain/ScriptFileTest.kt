@@ -56,7 +56,7 @@ class ScriptFileTest {
         }
         expectFail("#DUCKYESP\nversion: 1\nname: a\n")
         expectFail("#DUCKYESP\nversion: 9\n---\nENTER")
-        expectFail("#DUCKYESP\nversion: 1\nlayout: FR\n---\nENTER")
+        expectFail("#DUCKYESP\nversion: 1\nlayout: XX\n---\nENTER")
         expectFail("#DUCKYESP\nversion: 1\ntypingDelay: 5000\n---\nENTER")
         expectFail("#DUCKYESP\nversion: 1\ntypingDelay: abc\n---\nENTER")
         expectFail("#DUCKYESP\nversion: one\n---\nENTER")

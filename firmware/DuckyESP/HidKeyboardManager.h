@@ -1,7 +1,9 @@
 #pragma once
 
 #include <stdint.h>
+
 #include <atomic>
+
 #include "HidSink.h"
 #include "USB.h"
 #include "USBHIDKeyboard.h"
@@ -18,7 +20,7 @@ public:
     void block() override { blocked_.store(true); }
     void unblock() override { blocked_.store(false); }
 
-    bool usbReady() const;
+    bool usbReady() const { return usbReady_.load(); }
 
 private:
     static void onUsbEvent(void* arg, esp_event_base_t base, int32_t id, void* data);

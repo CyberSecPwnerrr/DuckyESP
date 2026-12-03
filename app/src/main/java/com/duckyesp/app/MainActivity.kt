@@ -22,10 +22,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as DuckyApp).container
         container.deviceRepository
+        container.firmwareUpdates
         setContent {
             val factory = remember { AppViewModelFactory(container) }
             val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
-            DuckyTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
+            DuckyTheme(
+                themeMode = settings.themeMode,
+                dynamicColor = settings.dynamicColor,
+                palette = settings.palette,
+                amoled = settings.amoled
+            ) {
                 CompositionLocalProvider(LocalViewModelFactory provides factory) {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         AppNav()

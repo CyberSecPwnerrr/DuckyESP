@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ import com.duckyesp.app.ui.components.ErrorBanner
 import com.duckyesp.app.ui.components.InfoRow
 import com.duckyesp.app.ui.components.SectionCard
 import com.duckyesp.app.ui.components.SignalBars
+import com.duckyesp.app.ui.components.UpdateBanner
 
 @Composable
 fun DeviceScreen() {
@@ -87,6 +90,14 @@ fun DeviceScreen() {
         if (message != null) {
             snackbar.showSnackbar(message)
             vm.dismissMessage()
+        }
+    }
+
+    LaunchedEffect(state.firmware.error) {
+        val message = state.firmware.error
+        if (message != null) {
+            snackbar.showSnackbar(message)
+            vm.clearFirmwareError()
         }
     }
 
@@ -143,6 +154,17 @@ private fun ConnectedSection(state: DeviceUiState, connection: ConnectionState.C
     var forgetting by remember { mutableStateOf(false) }
     var delayDraft by remember(info?.typingDelayMs) { mutableFloatStateOf((info?.typingDelayMs ?: 10).toFloat()) }
 
+    val uriHandler = LocalUriHandler.current
+    state.firmware.available?.takeIf { state.firmware.showBanner }?.let { release ->
+        UpdateBanner(
+            title = "Firmware ${release.version} is available",
+            message = "This device runs ${state.firmware.installed ?: "an unknown version"}. Update it with the DuckyESP web flasher.",
+            actionLabel = "View release",
+            onAction = { runCatching { uriHandler.openUri(release.url) } },
+            onDismiss = { vm.dismissFirmware(release.version.toString()) }
+        )
+    }
+
     SectionCard {
         Text(connection.name.ifBlank { "DuckyESP" }, style = MaterialTheme.typography.headlineSmall)
         Text("Connected", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -150,6 +172,10 @@ private fun ConnectedSection(state: DeviceUiState, connection: ConnectionState.C
         InfoRow("Address", connection.address)
         if (info != null) {
             InfoRow("Firmware", info.firmwareVersion)
+            InfoRow("Latest release", state.firmware.latest?.version?.toString() ?: "Not checked yet")
+            TextButton(onClick = vm::checkFirmware, enabled = !state.firmware.checking) {
+                Text(if (state.firmware.checking) "Checking…" else "Check for updates")
+            }
             InfoRow("Protocol", "v${info.protocolVersion}")
             InfoRow("USB host", if (state.status.usbReady) "Ready" else "Not detected")
             info.batteryPercent?.let { InfoRow("Battery", "$it %") }
@@ -166,7 +192,7 @@ private fun ConnectedSection(state: DeviceUiState, connection: ConnectionState.C
         SectionCard(title = "Device settings") {
             Text("Keyboard layout on device", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeyboardLayout.entries.forEach {
                     FilterChip(
                         selected = info.layout == it,

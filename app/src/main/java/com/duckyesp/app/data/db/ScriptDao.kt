@@ -25,4 +25,25 @@ interface ScriptDao {
 
     @Query("DELETE FROM scripts WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("UPDATE scripts SET folderId = :folderId WHERE id = :id")
+    suspend fun setFolder(id: Long, folderId: Long?)
+
+    @Query("UPDATE scripts SET folderId = NULL WHERE folderId = :folderId")
+    suspend fun clearFolder(folderId: Long)
+
+    @Query("SELECT * FROM folders")
+    fun observeFolders(): Flow<List<FolderEntity>>
+
+    @Query("SELECT * FROM folders WHERE id = :id")
+    suspend fun getFolder(id: Long): FolderEntity?
+
+    @Insert
+    suspend fun insertFolder(entity: FolderEntity): Long
+
+    @Update
+    suspend fun updateFolder(entity: FolderEntity)
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun deleteFolder(id: Long)
 }

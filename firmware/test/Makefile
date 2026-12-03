@@ -11,6 +11,7 @@ SOURCES := $(SRC_DIR)/ButtonDebouncer.cpp \
 	$(SRC_DIR)/OutputRouter.cpp \
 	$(SRC_DIR)/Protocol.cpp \
 	$(SRC_DIR)/ScriptExecutor.cpp \
+	$(SRC_DIR)/ScriptExpression.cpp \
 	$(SRC_DIR)/ScriptParser.cpp \
 	$(SRC_DIR)/ScriptStore.cpp \
 	$(SRC_DIR)/Utf8.cpp \

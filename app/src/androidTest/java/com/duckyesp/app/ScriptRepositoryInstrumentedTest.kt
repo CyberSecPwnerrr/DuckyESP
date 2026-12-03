@@ -78,4 +78,23 @@ class ScriptRepositoryInstrumentedTest {
         assertEquals(30, imported.typingDelayMs)
         assertEquals("STRING ü\n", imported.content)
     }
+
+    @Test
+    fun foldersGroupScriptsAndSurviveDeletion() = runBlocking {
+        val folder = repo.createFolder("Pranks")
+        val inside = repo.create("A", KeyboardLayout.EN, 10, "ENTER\n", folder.id)
+        val outside = repo.create("B", KeyboardLayout.EN, 10)
+        assertEquals(folder.id, repo.get(inside.id)!!.folderId)
+        assertNull(repo.get(outside.id)!!.folderId)
+        assertEquals("Pranks 2", repo.createFolder("Pranks").name)
+        repo.moveToFolder(outside.id, folder.id)
+        assertEquals(folder.id, repo.get(outside.id)!!.folderId)
+        assertEquals(folder.id, repo.duplicate(inside.id)!!.folderId)
+        repo.deleteFolder(folder.id)
+        assertNull(repo.get(inside.id)!!.folderId)
+        assertNull(repo.get(outside.id)!!.folderId)
+        assertTrue(repo.observeFolders().first().none { it.id == folder.id })
+        val missing = repo.create("C", KeyboardLayout.EN, 10, "", folder.id)
+        assertNull(missing.folderId)
+    }
 }

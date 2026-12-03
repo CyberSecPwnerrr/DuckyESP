@@ -273,9 +273,10 @@ class DeviceRepository(
     }
 
     private fun onLinkLost(address: String) {
+        val lost = DuckyException.Disconnected(link?.disconnectStatus)
         teardown()
-        connectionFlow.value = ConnectionState.Failed(address, DuckyException.Disconnected())
-        eventFlow.tryEmit(DuckyException.Disconnected())
+        connectionFlow.value = ConnectionState.Failed(address, lost)
+        eventFlow.tryEmit(lost)
         if (!userDisconnected) scheduleReconnect(address)
     }
 

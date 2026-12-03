@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.duckyesp.app.R
+import com.duckyesp.app.data.prefs.TargetDevice
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -46,7 +47,7 @@ private fun segment(value: Float, from: Float, to: Float): Float =
 private fun easeInOut(t: Float): Float = t * t * (3f - 2f * t)
 
 @Composable
-fun PlugInOverlay(scriptName: String, modifier: Modifier = Modifier) {
+fun PlugInOverlay(scriptName: String, target: TargetDevice = TargetDevice.COMPUTER, modifier: Modifier = Modifier) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         progress.animateTo(1f, tween(PlugInTiming.DURATION_MS, easing = LinearEasing))
@@ -64,7 +65,7 @@ fun PlugInOverlay(scriptName: String, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            PlugInScene(progress = p)
+            PlugInScene(progress = p, target = target)
             Spacer(Modifier.height(24.dp))
             Text(
                 label,
@@ -83,7 +84,7 @@ fun PlugInOverlay(scriptName: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PlugInScene(progress: Float, modifier: Modifier = Modifier) {
+fun PlugInScene(progress: Float, target: TargetDevice = TargetDevice.COMPUTER, modifier: Modifier = Modifier) {
     val sceneWidth: Dp = 300.dp
     val sceneHeight: Dp = 150.dp
     val duckSize: Dp = 92.dp
@@ -115,32 +116,55 @@ fun PlugInScene(progress: Float, modifier: Modifier = Modifier) {
         Canvas(modifier = Modifier.size(sceneWidth, sceneHeight)) {
             val screenH = size.height * 0.62f
             val screenTop = (size.height - screenH) / 2f - 6.dp.toPx()
-            drawRoundRect(
-                color = outline,
-                topLeft = Offset(portX, screenTop),
-                size = Size(monitorPx, screenH),
-                cornerRadius = CornerRadius(10.dp.toPx()),
-                style = Stroke(width = 3.dp.toPx())
-            )
-            drawRoundRect(
-                color = accent.copy(alpha = 0.12f + 0.35f * glow),
-                topLeft = Offset(portX + 6.dp.toPx(), screenTop + 6.dp.toPx()),
-                size = Size(monitorPx - 12.dp.toPx(), screenH - 12.dp.toPx()),
-                cornerRadius = CornerRadius(6.dp.toPx())
-            )
-            drawRoundRect(
-                color = outline,
-                topLeft = Offset(portX + monitorPx * 0.35f, screenTop + screenH),
-                size = Size(monitorPx * 0.3f, 12.dp.toPx()),
-                cornerRadius = CornerRadius(2.dp.toPx())
-            )
-            drawRoundRect(
-                color = outline,
-                topLeft = Offset(portX + monitorPx * 0.2f, screenTop + screenH + 12.dp.toPx()),
-                size = Size(monitorPx * 0.6f, 5.dp.toPx()),
-                cornerRadius = CornerRadius(2.dp.toPx())
-            )
             val portY = screenTop + screenH / 2f
+            if (target == TargetDevice.PHONE) {
+                val phoneH = 64.dp.toPx()
+                val phoneTop = portY - phoneH / 2f
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(portX, phoneTop),
+                    size = Size(monitorPx, phoneH),
+                    cornerRadius = CornerRadius(12.dp.toPx()),
+                    style = Stroke(width = 3.dp.toPx())
+                )
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.12f + 0.35f * glow),
+                    topLeft = Offset(portX + 8.dp.toPx(), phoneTop + 6.dp.toPx()),
+                    size = Size(monitorPx - 24.dp.toPx(), phoneH - 12.dp.toPx()),
+                    cornerRadius = CornerRadius(6.dp.toPx())
+                )
+                drawCircle(
+                    color = outline,
+                    radius = 2.5.dp.toPx(),
+                    center = Offset(portX + monitorPx - 8.dp.toPx(), portY)
+                )
+            } else {
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(portX, screenTop),
+                    size = Size(monitorPx, screenH),
+                    cornerRadius = CornerRadius(10.dp.toPx()),
+                    style = Stroke(width = 3.dp.toPx())
+                )
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.12f + 0.35f * glow),
+                    topLeft = Offset(portX + 6.dp.toPx(), screenTop + 6.dp.toPx()),
+                    size = Size(monitorPx - 12.dp.toPx(), screenH - 12.dp.toPx()),
+                    cornerRadius = CornerRadius(6.dp.toPx())
+                )
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(portX + monitorPx * 0.35f, screenTop + screenH),
+                    size = Size(monitorPx * 0.3f, 12.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx())
+                )
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(portX + monitorPx * 0.2f, screenTop + screenH + 12.dp.toPx()),
+                    size = Size(monitorPx * 0.6f, 5.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx())
+                )
+            }
             drawRoundRect(
                 color = ink,
                 topLeft = Offset(portX - 4.dp.toPx(), portY - 9.dp.toPx()),

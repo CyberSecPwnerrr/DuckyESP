@@ -1,17 +1,24 @@
 package com.duckyesp.app.ui.settings
 
 import android.os.Build
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
@@ -23,11 +30,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.duckyesp.app.AppLinks
 import com.duckyesp.app.BuildConfig
+import com.duckyesp.app.data.prefs.AppPalette
 import com.duckyesp.app.data.prefs.ThemeMode
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.ui.LocalViewModelFactory
@@ -69,15 +82,47 @@ fun SettingsScreen() {
                         FilterChip(selected = s.themeMode == it, onClick = { vm.setThemeMode(it) }, label = { Text(it.label) })
                     }
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                if (dynamicAvailable) {
                     SwitchRow("Dynamic color", "Use colors from your wallpaper", s.dynamicColor, vm::setDynamicColor)
                 }
+                val paletteLocked = dynamicAvailable && s.dynamicColor
+                Spacer(Modifier.height(8.dp))
+                Text("Color palette", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppPalette.entries.forEach { palette ->
+                        FilterChip(
+                            selected = s.palette == palette,
+                            onClick = { vm.setPalette(palette) },
+                            enabled = !paletteLocked,
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(palette.swatch)),
+                                    contentAlignment = Alignment.Center
+                                ) {}
+                            },
+                            label = { Text(palette.label) }
+                        )
+                    }
+                }
+                if (paletteLocked) {
+                    Text(
+                        "Turn off dynamic color to choose a palette.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SwitchRow("Pure black", "Use a true black background in dark mode", s.amoled, vm::setAmoled)
             }
 
             SectionCard(title = "Scripts") {
                 Text("Default keyboard layout", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KeyboardLayout.entries.forEach {
                         FilterChip(selected = s.defaultLayout == it, onClick = { vm.setDefaultLayout(it) }, label = { Text(it.displayName) })
                     }
@@ -142,6 +187,19 @@ fun SettingsScreen() {
             SectionCard(title = "About") {
                 InfoRow("App version", BuildConfig.VERSION_NAME)
                 InfoRow("Purpose", "Authorized keyboard automation and testing")
+                InfoRow("Made by", AppLinks.AUTHOR)
+                Spacer(Modifier.height(12.dp))
+                val uriHandler = LocalUriHandler.current
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { runCatching { uriHandler.openUri(AppLinks.GITHUB) } },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("GitHub") }
+                    Button(
+                        onClick = { runCatching { uriHandler.openUri(AppLinks.KOFI) } },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Buy me a Ko-fi") }
+                }
             }
         }
     }

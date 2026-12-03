@@ -11,10 +11,22 @@ data class Script(
     val typingDelayMs: Int,
     val favorite: Boolean,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val folderId: Long? = null
 ) {
     val lineCount: Int get() = ScriptParser.splitLines(content).size
     val byteCount: Int get() = content.toByteArray(Charsets.UTF_8).size
+}
+
+data class ScriptFolder(val id: Long, val name: String, val createdAt: Long)
+
+data class FolderSummary(val folder: ScriptFolder, val count: Int)
+
+sealed interface ScriptFilter {
+    data object All : ScriptFilter
+    data object Favorites : ScriptFilter
+    data object Unfiled : ScriptFilter
+    data class InFolder(val id: Long) : ScriptFilter
 }
 
 enum class ScriptSort(val label: String) {
@@ -25,9 +37,26 @@ enum class ScriptSort(val label: String) {
 }
 
 object ScriptListing {
-    fun filterAndSort(scripts: List<Script>, query: String, sort: ScriptSort): List<Script> {
+    fun matches(script: Script, filter: ScriptFilter, folderIds: Set<Long>): Boolean = when (filter) {
+        ScriptFilter.All -> true
+        ScriptFilter.Favorites -> script.favorite
+        ScriptFilter.Unfiled -> script.folderId == null || script.folderId !in folderIds
+        is ScriptFilter.InFolder -> script.folderId == filter.id
+    }
+
+    fun summaries(folders: List<ScriptFolder>, scripts: List<Script>): List<FolderSummary> =
+        folders.sortedBy { it.name.lowercase() }.map { f -> FolderSummary(f, scripts.count { it.folderId == f.id }) }
+
+    fun filterAndSort(
+        scripts: List<Script>,
+        query: String,
+        sort: ScriptSort,
+        filter: ScriptFilter = ScriptFilter.All,
+        folderIds: Set<Long> = emptySet()
+    ): List<Script> {
         val q = query.trim()
-        val filtered = if (q.isEmpty()) scripts else scripts.filter {
+        val scoped = if (filter == ScriptFilter.All) scripts else scripts.filter { matches(it, filter, folderIds) }
+        val filtered = if (q.isEmpty()) scoped else scoped.filter {
             it.name.contains(q, ignoreCase = true) || it.content.contains(q, ignoreCase = true)
         }
         return when (sort) {

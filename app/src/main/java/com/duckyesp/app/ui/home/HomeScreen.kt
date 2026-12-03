@@ -1,5 +1,6 @@
 package com.duckyesp.app.ui.home
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,19 +45,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duckyesp.app.data.ConnectionState
+import com.duckyesp.app.data.prefs.TargetDevice
 import com.duckyesp.app.domain.exec.ExecState
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.protocol.OutputMode
+import com.duckyesp.app.domain.script.CompatibilityFinding
+import com.duckyesp.app.domain.script.Severity
 import com.duckyesp.app.ui.LocalViewModelFactory
 import com.duckyesp.app.ui.components.ConfirmDialog
 import com.duckyesp.app.ui.components.Format
 import com.duckyesp.app.ui.components.InfoRow
 import com.duckyesp.app.ui.components.SectionCard
 import com.duckyesp.app.ui.components.StatusPill
+import com.duckyesp.app.ui.components.UpdateBanner
 import com.duckyesp.app.ui.theme.MonoFamily
 
 @Composable
@@ -90,6 +96,16 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text("DuckyESP", style = MaterialTheme.typography.headlineLarge)
+                val uriHandler = LocalUriHandler.current
+                state.firmware.available?.takeIf { state.firmware.showBanner }?.let { release ->
+                    UpdateBanner(
+                        title = "Firmware ${release.version} is available",
+                        message = "This device runs ${state.firmware.installed ?: "an unknown version"}.",
+                        actionLabel = "View release",
+                        onAction = { runCatching { uriHandler.openUri(release.url) } },
+                        onDismiss = { vm.dismissFirmware(release.version.toString()) }
+                    )
+                }
                 ConnectionCard(state, onOpenDevice, vm::reconnect)
                 OutputSection(
                     state = state,
@@ -102,6 +118,7 @@ fun HomeScreen(
                     state = state,
                     onSelect = vm::selectScript,
                     onLayout = vm::setLayout,
+                    onTarget = vm::setTarget,
                     onEdit = onEditScript,
                     onOpenScripts = onOpenScripts
                 )
@@ -123,7 +140,7 @@ fun HomeScreen(
                 }
             }
             if (state.phase == RunPhase.ANIMATING) {
-                PlugInOverlay(scriptName = state.selected?.name ?: "")
+                PlugInOverlay(scriptName = state.selected?.name ?: "", target = state.settings.targetDevice)
             }
         }
     }
@@ -131,7 +148,7 @@ fun HomeScreen(
     if (confirmStart) {
         ConfirmDialog(
             title = "Run script?",
-            message = "\"${state.selected?.name.orEmpty()}\" will type on ${if (state.mode == OutputMode.BLE) "the computer connected over Bluetooth" else "the computer the ${state.deviceName} is plugged into"}. Make sure that is the computer you intend to automate.",
+            message = "\"${state.selected?.name.orEmpty()}\" will type on ${if (state.mode == OutputMode.BLE) "the ${state.settings.targetDevice.noun} connected over Bluetooth" else "the ${state.settings.targetDevice.noun} the ${state.deviceName} is plugged into"}. Make sure that is the ${state.settings.targetDevice.noun} you intend to automate.",
             confirmLabel = "Run",
             onConfirm = {
                 confirmStart = false
@@ -217,6 +234,7 @@ private fun ScriptCard(
     state: HomeUiState,
     onSelect: (Long) -> Unit,
     onLayout: (KeyboardLayout) -> Unit,
+    onTarget: (TargetDevice) -> Unit,
     onEdit: (Long) -> Unit,
     onOpenScripts: () -> Unit
 ) {
@@ -239,9 +257,9 @@ private fun ScriptCard(
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose script")
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                state.scripts.sortedBy { it.name.lowercase() }.forEach { item ->
+                state.scripts.sortedWith(compareByDescending<com.duckyesp.app.domain.model.Script> { it.favorite }.thenBy { it.name.lowercase() }).forEach { item ->
                     DropdownMenuItem(
-                        text = { Text(item.name) },
+                        text = { Text(if (item.favorite) "★ ${item.name}" else item.name) },
                         onClick = {
                             menu = false
                             onSelect(item.id)
@@ -250,7 +268,11 @@ private fun ScriptCard(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             KeyboardLayout.entries.forEach { layout ->
                 FilterChip(
                     selected = script.layout == layout,
@@ -259,6 +281,25 @@ private fun ScriptCard(
                     label = { Text(layout.displayName) }
                 )
             }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Target device", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TargetDevice.entries.forEach { target ->
+                FilterChip(
+                    selected = state.settings.targetDevice == target,
+                    onClick = { onTarget(target) },
+                    enabled = !state.running && state.phase == RunPhase.IDLE,
+                    label = { Text(target.label) }
+                )
+            }
+        }
+        if (state.settings.targetDevice == TargetDevice.PHONE) {
+            Text(
+                "Scripts written for Windows still run on a phone, but shortcuts like GUI r, ALT TAB or CTRL ALT DELETE have no matching controls there, so they will not behave the way they do on a PC. Writing scripts for the target's own controls is part of the lesson.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(8.dp))
         InfoRow("Lines", "${script.lineCount}")
@@ -276,11 +317,36 @@ private fun ScriptCard(
                 )
             }
         }
+        state.compatibility.findings.forEach { CompatibilityRow(it) }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = { onEdit(script.id) }) {
             Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
             Text("Edit script")
+        }
+    }
+}
+
+@Composable
+private fun CompatibilityRow(finding: CompatibilityFinding) {
+    val color = when (finding.severity) {
+        Severity.BLOCKER -> MaterialTheme.colorScheme.error
+        Severity.WARNING -> MaterialTheme.colorScheme.tertiary
+        Severity.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Column {
+            Text(
+                finding.line?.let { "${finding.title} (line $it)" } ?: finding.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = color
+            )
+            Text(finding.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -401,7 +467,7 @@ private fun startHint(state: HomeUiState): String = when {
     !state.connected -> "Connect to a DuckyESP first."
     state.selected == null -> "Select or create a script."
     state.parsed?.isValid != true -> "Fix the script problems before starting."
-    !state.status.usbReady && state.mode == OutputMode.BLE -> "Pair the target computer with \"${state.bleName}\" in its Bluetooth settings."
-    !state.status.usbReady -> "Plug the ${state.deviceName} USB port into the target computer."
-    else -> "The script is sent to the device, then typed on the computer."
+    !state.status.usbReady && state.mode == OutputMode.BLE -> "Pair the target ${state.settings.targetDevice.noun} with \"${state.bleName}\" in its Bluetooth settings."
+    !state.status.usbReady -> "Plug the ${state.deviceName} USB port into the target ${state.settings.targetDevice.noun}."
+    else -> "The script is sent to the device, then typed on the ${state.settings.targetDevice.noun}."
 }

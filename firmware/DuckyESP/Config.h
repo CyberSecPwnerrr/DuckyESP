@@ -6,7 +6,7 @@
 namespace duckyesp {
 
 constexpr uint8_t kFirmwareMajor = 1;
-constexpr uint8_t kFirmwareMinor = 0;
+constexpr uint8_t kFirmwareMinor = 1;
 constexpr uint8_t kFirmwarePatch = 0;
 constexpr uint8_t kProtocolVersion = 1;
 
@@ -27,7 +27,13 @@ constexpr size_t kCommandPreviewBytes = 24;
 
 constexpr uint32_t kMinDelayMs = 1;
 constexpr uint32_t kMaxDelayMs = 600000;
+constexpr uint32_t kMaxDefaultDelayMs = 10000;
 constexpr uint32_t kMaxRepeat = 1000;
+constexpr size_t kMaxVariables = 16;
+constexpr size_t kMaxVariableName = 16;
+constexpr size_t kMaxBlockDepth = 8;
+constexpr size_t kMaxExpressionDepth = 6;
+constexpr size_t kMaxControlStepsPerTick = 32;
 constexpr uint16_t kMaxTypingDelayMs = 1000;
 constexpr uint16_t kMaxStartDelayMs = 30000;
 constexpr uint16_t kDefaultTypingDelayMs = 10;

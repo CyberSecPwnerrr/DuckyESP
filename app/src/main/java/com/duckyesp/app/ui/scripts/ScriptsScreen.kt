@@ -3,6 +3,7 @@ package com.duckyesp.app.ui.scripts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,13 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -42,6 +47,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,7 +64,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duckyesp.app.R
 import com.duckyesp.app.domain.layout.KeyboardLayout
+import com.duckyesp.app.domain.model.FolderSummary
 import com.duckyesp.app.domain.model.Script
+import com.duckyesp.app.domain.model.ScriptFilter
+import com.duckyesp.app.domain.model.ScriptFolder
 import com.duckyesp.app.domain.model.ScriptSort
 import com.duckyesp.app.domain.script.ScriptFileFormat
 import com.duckyesp.app.ui.LocalViewModelFactory
@@ -67,7 +77,7 @@ import com.duckyesp.app.ui.components.Format
 import com.duckyesp.app.ui.components.LoadingBox
 
 @Composable
-fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
+fun ScriptsScreen(onOpenEditor: (Long) -> Unit, onOpenLibrary: () -> Unit) {
     val vm: ScriptsViewModel = viewModel(factory = LocalViewModelFactory.current)
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -76,6 +86,10 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<Script?>(null) }
+    var showNewFolder by remember { mutableStateOf(false) }
+    var renamingFolder by remember { mutableStateOf<ScriptFolder?>(null) }
+    var deletingFolder by remember { mutableStateOf<ScriptFolder?>(null) }
+    var moving by remember { mutableStateOf<Script?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.import(uri, onOpenEditor)
@@ -118,6 +132,9 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
                 }) {
                     Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, contentDescription = "Search")
                 }
+                IconButton(onClick = onOpenLibrary) {
+                    Icon(Icons.Filled.CloudDownload, contentDescription = "Download scripts from GitHub")
+                }
                 IconButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
                     Icon(Icons.Filled.FileOpen, contentDescription = "Import")
                 }
@@ -151,6 +168,24 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
                 )
             }
+            if (state.total > 0 || state.folders.isNotEmpty()) {
+                FilterRow(
+                    state = state,
+                    onFilter = vm::setFilter,
+                    onNewFolder = { showNewFolder = true }
+                )
+                state.currentFolder?.let { folder ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        TextButton(onClick = { renamingFolder = folder }) { Text("Rename folder") }
+                        TextButton(onClick = { deletingFolder = folder }) {
+                            Text("Delete folder", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
             when {
                 state.loading -> LoadingBox()
                 state.total == 0 -> EmptyState(
@@ -159,6 +194,19 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
                     message = "Create a script or import a .${ScriptFileFormat.EXTENSION} or text file.",
                     actionLabel = "New script",
                     onAction = { showCreate = true }
+                )
+                state.scripts.isEmpty() && state.query.isBlank() -> EmptyState(
+                    icon = if (state.filter == ScriptFilter.Favorites) Icons.Filled.Star else Icons.Filled.Folder,
+                    title = when (state.filter) {
+                        ScriptFilter.Favorites -> "No favorites yet"
+                        ScriptFilter.Unfiled -> "Everything is in a folder"
+                        else -> "This folder is empty"
+                    },
+                    message = when (state.filter) {
+                        ScriptFilter.Favorites -> "Tap the star on a script to keep it here."
+                        ScriptFilter.Unfiled -> "Scripts that are not in a folder show up here."
+                        else -> "Create a script here or move one in from its menu."
+                    }
                 )
                 state.scripts.isEmpty() -> EmptyState(
                     icon = Icons.Filled.Search,
@@ -172,6 +220,7 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
                     items(state.scripts, key = { it.id }) { script ->
                         ScriptRow(
                             script = script,
+                            folderName = if (state.filter == ScriptFilter.All) state.folderName(script.folderId) else null,
                             selected = script.id == state.selectedId,
                             onOpen = { onOpenEditor(script.id) },
                             onUse = { vm.use(script.id) },
@@ -187,12 +236,62 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
                                 exportLauncher.launch(ScriptFileFormat.fileNameFor(script.name))
                             },
                             onRename = { vm.rename(script, it) },
+                            onMove = { moving = script },
                             onDelete = { vm.delete(script) }
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showNewFolder) {
+        NameDialog(
+            title = "New folder",
+            initial = "",
+            confirmLabel = "Create",
+            onConfirm = {
+                showNewFolder = false
+                vm.createFolder(it)
+            },
+            onDismiss = { showNewFolder = false }
+        )
+    }
+    renamingFolder?.let { folder ->
+        NameDialog(
+            title = "Rename folder",
+            initial = folder.name,
+            confirmLabel = "Rename",
+            onConfirm = {
+                renamingFolder = null
+                vm.renameFolder(folder, it)
+            },
+            onDismiss = { renamingFolder = null }
+        )
+    }
+    deletingFolder?.let { folder ->
+        ConfirmDialog(
+            title = "Delete folder?",
+            message = "\"${folder.name}\" is removed. The scripts inside are kept and move out of the folder.",
+            confirmLabel = "Delete",
+            destructive = true,
+            onConfirm = {
+                deletingFolder = null
+                vm.deleteFolder(folder)
+            },
+            onDismiss = { deletingFolder = null }
+        )
+    }
+    moving?.let { script ->
+        MoveDialog(
+            script = script,
+            folders = state.folders,
+            onMove = {
+                moving = null
+                vm.moveScript(script, it)
+            },
+            onDismiss = { moving = null }
+        )
     }
 
     if (showCreate) {
@@ -210,6 +309,7 @@ fun ScriptsScreen(onOpenEditor: (Long) -> Unit) {
 @Composable
 private fun ScriptRow(
     script: Script,
+    folderName: String?,
     selected: Boolean,
     onOpen: () -> Unit,
     onUse: () -> Unit,
@@ -218,6 +318,7 @@ private fun ScriptRow(
     onShare: () -> Unit,
     onExport: () -> Unit,
     onRename: (String) -> Unit,
+    onMove: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -238,7 +339,7 @@ private fun ScriptRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(script.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(
-                    "${script.layout.label} · ${script.lineCount} lines · ${Format.bytes(script.byteCount)} · ${Format.relative(script.updatedAt)}",
+                    "${if (folderName != null) "$folderName · " else ""}${script.layout.label} · ${script.lineCount} lines · ${Format.bytes(script.byteCount)} · ${Format.relative(script.updatedAt)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
@@ -259,6 +360,7 @@ private fun ScriptRow(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Use for running") }, onClick = { menu = false; onUse() })
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
+                    DropdownMenuItem(text = { Text("Move to folder") }, onClick = { menu = false; onMove() })
                     DropdownMenuItem(text = { Text("Duplicate") }, onClick = { menu = false; onDuplicate() })
                     DropdownMenuItem(text = { Text("Share") }, onClick = { menu = false; onShare() })
                     DropdownMenuItem(text = { Text("Export to file") }, onClick = { menu = false; onExport() })
@@ -291,6 +393,88 @@ private fun ScriptRow(
             },
             onDismiss = { deleting = false }
         )
+    }
+}
+
+@Composable
+private fun FilterRow(state: ScriptsUiState, onFilter: (ScriptFilter) -> Unit, onNewFolder: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilterChip(
+            selected = state.filter == ScriptFilter.All,
+            onClick = { onFilter(ScriptFilter.All) },
+            label = { Text("All (${state.total})") }
+        )
+        FilterChip(
+            selected = state.filter == ScriptFilter.Favorites,
+            onClick = { onFilter(ScriptFilter.Favorites) },
+            leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null) },
+            label = { Text("Favorites (${state.favoriteCount})") }
+        )
+        if (state.folders.isNotEmpty()) {
+            FilterChip(
+                selected = state.filter == ScriptFilter.Unfiled,
+                onClick = { onFilter(ScriptFilter.Unfiled) },
+                label = { Text("No folder (${state.unfiledCount})") }
+            )
+        }
+        state.folders.forEach { summary ->
+            FilterChip(
+                selected = state.filter == ScriptFilter.InFolder(summary.folder.id),
+                onClick = { onFilter(ScriptFilter.InFolder(summary.folder.id)) },
+                leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                label = { Text("${summary.folder.name} (${summary.count})") }
+            )
+        }
+        AssistChip(
+            onClick = onNewFolder,
+            leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null) },
+            label = { Text("New folder") }
+        )
+    }
+}
+
+@Composable
+private fun MoveDialog(
+    script: Script,
+    folders: List<FolderSummary>,
+    onMove: (Long?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val currentValid = script.folderId?.takeIf { id -> folders.any { it.folder.id == id } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Move to folder") },
+        text = {
+            Column {
+                if (folders.isEmpty()) {
+                    Text("Create a folder first with the New folder button.")
+                }
+                MoveOption("No folder", currentValid == null) { onMove(null) }
+                folders.forEach { summary ->
+                    MoveOption(summary.folder.name, currentValid == summary.folder.id) { onMove(summary.folder.id) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun MoveOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
 }
 
@@ -343,7 +527,7 @@ private fun CreateDialog(
                 Spacer(Modifier.height(16.dp))
                 Text("Keyboard layout", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KeyboardLayout.entries.forEach {
                         FilterChip(selected = layout == it, onClick = { layout = it }, label = { Text(it.displayName) })
                     }

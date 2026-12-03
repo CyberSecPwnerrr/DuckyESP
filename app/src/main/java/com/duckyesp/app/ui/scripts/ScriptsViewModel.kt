@@ -9,7 +9,10 @@ import com.duckyesp.app.data.files.ScriptFileIo
 import com.duckyesp.app.data.prefs.AppSettings
 import com.duckyesp.app.data.prefs.SettingsRepository
 import com.duckyesp.app.domain.layout.KeyboardLayout
+import com.duckyesp.app.domain.model.FolderSummary
 import com.duckyesp.app.domain.model.Script
+import com.duckyesp.app.domain.model.ScriptFilter
+import com.duckyesp.app.domain.model.ScriptFolder
 import com.duckyesp.app.domain.model.ScriptListing
 import com.duckyesp.app.domain.model.ScriptSort
 import com.duckyesp.app.domain.script.ScriptFileException
@@ -30,10 +33,24 @@ data class ScriptsUiState(
     val sort: ScriptSort = ScriptSort.MODIFIED,
     val selectedId: Long? = null,
     val settings: AppSettings = AppSettings(),
+    val message: String? = null,
+    val folders: List<FolderSummary> = emptyList(),
+    val filter: ScriptFilter = ScriptFilter.All,
+    val favoriteCount: Int = 0,
+    val unfiledCount: Int = 0
+) {
+    val currentFolder: ScriptFolder?
+        get() = (filter as? ScriptFilter.InFolder)?.let { f -> folders.firstOrNull { it.folder.id == f.id }?.folder }
+
+    fun folderName(id: Long?): String? = id?.let { target -> folders.firstOrNull { it.folder.id == target }?.folder?.name }
+}
+
+private data class Filters(
+    val query: String = "",
+    val sort: ScriptSort = ScriptSort.MODIFIED,
+    val filter: ScriptFilter = ScriptFilter.All,
     val message: String? = null
 )
-
-private data class Filters(val query: String = "", val sort: ScriptSort = ScriptSort.MODIFIED, val message: String? = null)
 
 class ScriptsViewModel(
     private val scripts: ScriptRepository,
@@ -43,16 +60,27 @@ class ScriptsViewModel(
 
     private val filters = MutableStateFlow(Filters())
 
-    val state: StateFlow<ScriptsUiState> = combine(scripts.observeAll(), settings.settings, filters) { all, prefs, f ->
+    val state: StateFlow<ScriptsUiState> = combine(
+        scripts.observeAll(),
+        scripts.observeFolders(),
+        settings.settings,
+        filters
+    ) { all, folderList, prefs, f ->
+        val folderIds = folderList.map { it.id }.toSet()
+        val filter = (f.filter as? ScriptFilter.InFolder)?.takeIf { it.id !in folderIds }?.let { ScriptFilter.All } ?: f.filter
         ScriptsUiState(
             loading = false,
             total = all.size,
-            scripts = ScriptListing.filterAndSort(all, f.query, f.sort),
+            scripts = ScriptListing.filterAndSort(all, f.query, f.sort, filter, folderIds),
             query = f.query,
             sort = f.sort,
             selectedId = prefs.selectedScriptId,
             settings = prefs,
-            message = f.message
+            message = f.message,
+            folders = ScriptListing.summaries(folderList, all),
+            filter = filter,
+            favoriteCount = all.count { it.favorite },
+            unfiledCount = all.count { it.folderId == null || it.folderId !in folderIds }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScriptsUiState())
 
@@ -60,13 +88,45 @@ class ScriptsViewModel(
 
     fun setSort(sort: ScriptSort) = filters.update { it.copy(sort = sort) }
 
+    fun setFilter(filter: ScriptFilter) = filters.update { it.copy(filter = filter) }
+
+    fun createFolder(name: String) {
+        viewModelScope.launch {
+            val folder = scripts.createFolder(name)
+            filters.update { it.copy(filter = ScriptFilter.InFolder(folder.id)) }
+        }
+    }
+
+    fun renameFolder(folder: ScriptFolder, name: String) {
+        viewModelScope.launch { scripts.renameFolder(folder.id, name) }
+    }
+
+    fun deleteFolder(folder: ScriptFolder) {
+        viewModelScope.launch {
+            scripts.deleteFolder(folder.id)
+            filters.update { it.copy(filter = ScriptFilter.All) }
+            say("Deleted folder \"${folder.name}\". Its scripts were kept.")
+        }
+    }
+
+    fun moveScript(script: Script, folderId: Long?) {
+        viewModelScope.launch { scripts.moveToFolder(script.id, folderId) }
+    }
+
     fun dismissMessage() = filters.update { it.copy(message = null) }
 
     private fun say(text: String) = filters.update { it.copy(message = text) }
 
     fun create(name: String, layout: KeyboardLayout, onCreated: (Long) -> Unit) {
         viewModelScope.launch {
-            val created = scripts.create(name, layout, state.value.settings.defaultTypingDelayMs, "REM ${ScriptListing.sanitizeName(name)}\n")
+            val folderId = (state.value.filter as? ScriptFilter.InFolder)?.id
+            val created = scripts.create(
+                name,
+                layout,
+                state.value.settings.defaultTypingDelayMs,
+                "REM ${ScriptListing.sanitizeName(name)}\n",
+                folderId
+            )
             settings.setSelectedScript(created.id)
             onCreated(created.id)
         }
@@ -103,7 +163,8 @@ class ScriptsViewModel(
             try {
                 val (fileName, text) = files.read(uri)
                 val prefs = state.value.settings
-                val script = scripts.import(text, fileName, prefs.defaultLayout, prefs.defaultTypingDelayMs)
+                val folderId = (state.value.filter as? ScriptFilter.InFolder)?.id
+                val script = scripts.import(text, fileName, prefs.defaultLayout, prefs.defaultTypingDelayMs, folderId)
                 settings.setSelectedScript(script.id)
                 onImported(script.id)
             } catch (e: ScriptFileException) {

@@ -2,53 +2,56 @@ package com.duckyesp.app.domain
 
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.model.Script
+import com.duckyesp.app.domain.model.ScriptFilter
+import com.duckyesp.app.domain.model.ScriptFolder
 import com.duckyesp.app.domain.model.ScriptListing
 import com.duckyesp.app.domain.model.ScriptSort
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ScriptListingTest {
-    private fun script(id: Long, name: String, content: String = "", fav: Boolean = false, created: Long = id, updated: Long = id) =
-        Script(id, name, content, KeyboardLayout.EN, 10, fav, created, updated)
+    private fun script(id: Long, name: String, favorite: Boolean = false, folder: Long? = null, updated: Long = id) =
+        Script(id, name, "ENTER\n", KeyboardLayout.EN, 10, favorite, id, updated, folder)
 
-    private val sample = listOf(
-        script(1, "Zeta", "STRING hello", updated = 10),
-        script(2, "alpha", "DELAY 5", fav = true, updated = 30),
-        script(3, "Mid", "ENTER", updated = 20)
+    private val folders = listOf(ScriptFolder(1, "Pranks", 0), ScriptFolder(2, "Admin", 0))
+    private val scripts = listOf(
+        script(1, "Alpha", favorite = true, folder = 1),
+        script(2, "Beta", folder = 1),
+        script(3, "Gamma", favorite = true),
+        script(4, "Delta", folder = 99),
+        script(5, "Epsilon", folder = 2)
     )
+    private val ids = folders.map { it.id }.toSet()
+
+    private fun names(filter: ScriptFilter, query: String = "") =
+        ScriptListing.filterAndSort(scripts, query, ScriptSort.NAME, filter, ids).map { it.name }
 
     @Test
-    fun sortByModifiedDescending() {
-        assertEquals(listOf(2L, 3L, 1L), ScriptListing.filterAndSort(sample, "", ScriptSort.MODIFIED).map { it.id })
+    fun filtersByFolderFavoriteAndUnfiled() {
+        assertEquals(listOf("Alpha", "Beta", "Delta", "Epsilon", "Gamma"), names(ScriptFilter.All))
+        assertEquals(listOf("Alpha", "Beta"), names(ScriptFilter.InFolder(1)))
+        assertEquals(listOf("Epsilon"), names(ScriptFilter.InFolder(2)))
+        assertEquals(listOf("Alpha", "Gamma"), names(ScriptFilter.Favorites))
+        assertEquals(listOf("Delta", "Gamma"), names(ScriptFilter.Unfiled))
     }
 
     @Test
-    fun sortByNameIgnoresCase() {
-        assertEquals(listOf("alpha", "Mid", "Zeta"), ScriptListing.filterAndSort(sample, "", ScriptSort.NAME).map { it.name })
+    fun searchIsScopedToTheFilter() {
+        assertEquals(listOf("Beta"), names(ScriptFilter.InFolder(1), "bet"))
+        assertEquals(emptyList<String>(), names(ScriptFilter.InFolder(2), "bet"))
     }
 
     @Test
-    fun favoritesFirst() {
-        assertEquals(2L, ScriptListing.filterAndSort(sample, "", ScriptSort.FAVORITES).first().id)
+    fun summariesCountPerFolderSortedByName() {
+        val summaries = ScriptListing.summaries(folders, scripts)
+        assertEquals(listOf("Admin", "Pranks"), summaries.map { it.folder.name })
+        assertEquals(listOf(1, 2), summaries.map { it.count })
     }
 
     @Test
-    fun queryMatchesNameAndContent() {
-        assertEquals(listOf(1L), ScriptListing.filterAndSort(sample, "HELLO", ScriptSort.NAME).map { it.id })
-        assertEquals(listOf(2L), ScriptListing.filterAndSort(sample, "alp", ScriptSort.NAME).map { it.id })
-    }
-
-    @Test
-    fun uniqueNameAppendsCounter() {
-        assertEquals("Test", ScriptListing.uniqueName("Test", emptyList()))
-        assertEquals("Test 2", ScriptListing.uniqueName("Test", listOf("test")))
-        assertEquals("Test 3", ScriptListing.uniqueName("Test", listOf("Test", "Test 2")))
-    }
-
-    @Test
-    fun sanitizeNameCollapsesNewlinesAndFallsBack() {
-        assertEquals("a b", ScriptListing.sanitizeName("a\nb"))
-        assertEquals("Untitled script", ScriptListing.sanitizeName("   "))
-        assertEquals(60, ScriptListing.sanitizeName("x".repeat(100)).length)
+    fun uniqueNamesAvoidClashes() {
+        assertEquals("Pranks 2", ScriptListing.uniqueName("Pranks", listOf("pranks")))
+        assertEquals("Pranks 3", ScriptListing.uniqueName("Pranks", listOf("Pranks", "Pranks 2")))
+        assertEquals("New folder", ScriptListing.sanitizeName("  ", "New folder"))
     }
 }

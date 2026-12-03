@@ -117,6 +117,7 @@ private class ScriptHighlighter(
         val word = source.substring(i, j)
         when {
             word == "REM" -> addStyle(SpanStyle(color = comment, fontWeight = FontWeight.Normal), i, end)
+            word.startsWith("$") -> addStyle(SpanStyle(color = number), i, end)
             word in ScriptParser.keywords -> {
                 addStyle(SpanStyle(color = keyword, fontWeight = FontWeight.Bold), i, j)
                 if ((word == "DELAY" || word == "REPEAT") && j < end) addStyle(SpanStyle(color = number), j, end)
@@ -245,10 +246,14 @@ private fun SettingsStrip(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyboardLayout.entries.forEach {
-                FilterChip(selected = state.layout == it, onClick = { onLayout(it) }, label = { Text(it.label) })
+            Row(
+                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                KeyboardLayout.entries.forEach {
+                    FilterChip(selected = state.layout == it, onClick = { onLayout(it) }, label = { Text(it.label) })
+                }
             }
-            Spacer(Modifier.weight(1f))
             TextButton(onClick = onToggle) { Text(if (expanded) "Hide options" else "Options") }
         }
         if (expanded) {

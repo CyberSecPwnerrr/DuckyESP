@@ -8,6 +8,7 @@ import com.duckyesp.app.AppContainer
 import com.duckyesp.app.ui.device.DeviceViewModel
 import com.duckyesp.app.ui.editor.EditorViewModel
 import com.duckyesp.app.ui.home.HomeViewModel
+import com.duckyesp.app.ui.library.LibraryViewModel
 import com.duckyesp.app.ui.scripts.ScriptsViewModel
 import com.duckyesp.app.ui.settings.SettingsViewModel
 
@@ -15,13 +16,20 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = when {
         modelClass.isAssignableFrom(HomeViewModel::class.java) ->
-            HomeViewModel(container.deviceRepository, container.scriptRepository, container.settingsRepository) as T
+            HomeViewModel(
+                container.deviceRepository,
+                container.scriptRepository,
+                container.settingsRepository,
+                container.firmwareUpdates
+            ) as T
         modelClass.isAssignableFrom(ScriptsViewModel::class.java) ->
             ScriptsViewModel(container.scriptRepository, container.settingsRepository, container.scriptFileIo) as T
         modelClass.isAssignableFrom(DeviceViewModel::class.java) ->
-            DeviceViewModel(container.deviceRepository, container.settingsRepository) as T
+            DeviceViewModel(container.deviceRepository, container.settingsRepository, container.firmwareUpdates) as T
         modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
             SettingsViewModel(container.settingsRepository, container.deviceRepository) as T
+        modelClass.isAssignableFrom(LibraryViewModel::class.java) ->
+            LibraryViewModel(container.githubClient, container.scriptRepository, container.settingsRepository) as T
         else -> throw IllegalArgumentException("Unknown ViewModel ${modelClass.name}")
     }
 

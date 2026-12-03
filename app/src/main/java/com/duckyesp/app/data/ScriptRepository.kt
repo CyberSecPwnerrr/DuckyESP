@@ -1,9 +1,11 @@
 package com.duckyesp.app.data
 
+import com.duckyesp.app.data.db.FolderEntity
 import com.duckyesp.app.data.db.ScriptDao
 import com.duckyesp.app.data.db.ScriptEntity
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.model.Script
+import com.duckyesp.app.domain.model.ScriptFolder
 import com.duckyesp.app.domain.model.ScriptListing
 import com.duckyesp.app.domain.script.ScriptDocument
 import com.duckyesp.app.domain.script.ScriptFileFormat
@@ -28,7 +30,8 @@ class ScriptRepository(
         name: String,
         layout: KeyboardLayout,
         typingDelayMs: Int,
-        content: String = ""
+        content: String = "",
+        folderId: Long? = null
     ): Script {
         val now = clock()
         val unique = ScriptListing.uniqueName(ScriptListing.sanitizeName(name), existingNames())
@@ -39,7 +42,8 @@ class ScriptRepository(
             typingDelayMs = typingDelayMs.coerceIn(0, ScriptLimits.MAX_TYPING_DELAY_MS),
             favorite = false,
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
+            folderId = folderId?.takeIf { dao.getFolder(it) != null }
         )
         val id = dao.insert(entity)
         return entity.copy(id = id).toDomain()
@@ -72,16 +76,43 @@ class ScriptRepository(
 
     suspend fun duplicate(id: Long): Script? {
         val source = get(id) ?: return null
-        return create("${source.name} copy", source.layout, source.typingDelayMs, source.content)
+        return create("${source.name} copy", source.layout, source.typingDelayMs, source.content, source.folderId)
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+
+    fun observeFolders(): Flow<List<ScriptFolder>> = dao.observeFolders().map { list -> list.map { it.toDomain() } }
+
+    private suspend fun folderNames(): List<String> = dao.observeFolders().first().map { it.name }
+
+    suspend fun createFolder(name: String): ScriptFolder {
+        val unique = ScriptListing.uniqueName(ScriptListing.sanitizeName(name, "New folder"), folderNames())
+        val entity = FolderEntity(name = unique, createdAt = clock())
+        return entity.copy(id = dao.insertFolder(entity)).toDomain()
+    }
+
+    suspend fun renameFolder(id: Long, name: String) {
+        val current = dao.getFolder(id) ?: return
+        val others = dao.observeFolders().first().filter { it.id != id }.map { it.name }
+        dao.updateFolder(current.copy(name = ScriptListing.uniqueName(ScriptListing.sanitizeName(name, "New folder"), others)))
+    }
+
+    suspend fun deleteFolder(id: Long) {
+        dao.clearFolder(id)
+        dao.deleteFolder(id)
+    }
+
+    suspend fun moveToFolder(scriptId: Long, folderId: Long?) {
+        if (folderId != null && dao.getFolder(folderId) == null) return
+        dao.setFolder(scriptId, folderId)
+    }
 
     suspend fun import(
         text: String,
         fileName: String,
         defaultLayout: KeyboardLayout,
-        defaultTypingDelayMs: Int
+        defaultTypingDelayMs: Int,
+        folderId: Long? = null
     ): Script {
         val doc = ScriptFileFormat.decode(
             text = text,
@@ -89,7 +120,7 @@ class ScriptRepository(
             defaultLayout = defaultLayout,
             defaultTypingDelayMs = defaultTypingDelayMs
         )
-        return create(doc.name, doc.layout, doc.typingDelayMs, doc.content)
+        return create(doc.name, doc.layout, doc.typingDelayMs, doc.content, folderId)
     }
 
     fun toDocument(script: Script): ScriptDocument =

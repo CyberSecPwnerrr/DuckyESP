@@ -47,6 +47,10 @@ class GattConnection(
     @Volatile
     private var closedByUs = false
 
+    @Volatile
+    var disconnectStatus: Int? = null
+        private set
+
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
@@ -54,9 +58,10 @@ class GattConnection(
                 pending?.complete(status)
             } else {
                 val wasConnected = connectedFlow.value
+                if (!closedByUs && wasConnected) disconnectStatus = status
                 connectedFlow.value = false
                 val error: DuckyException = if (wasConnected || closedByUs) {
-                    DuckyException.Disconnected()
+                    DuckyException.Disconnected(if (closedByUs) null else status)
                 } else {
                     DuckyException.ConnectionFailed(status)
                 }

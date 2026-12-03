@@ -64,6 +64,13 @@ h1{font:700 clamp(24px,4.4vw,46px)/1.1 var(--b);letter-spacing:-.02em;margin-top
 .stats div{display:flex;flex-direction:column}
 .stats strong{font:900 clamp(24px,4vw,38px)/1 var(--m);text-shadow:0 0 18px rgba(255,255,255,.3)}
 .stats span{font-size:13px;color:var(--dim);margin-top:4px}
+.ov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(980px,96vw);margin-top:30px}
+.ov a{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid #262626;border-radius:12px;background:rgba(255,255,255,.025);text-align:left;transition:border-color .2s,background .2s,transform .2s}
+.ov a:hover{border-color:#6a6a6a;background:rgba(255,255,255,.06);transform:translateY(-2px)}
+.ov svg{width:20px;height:20px;color:#fff}
+.ov b{font:700 14px var(--b)}
+.ov span{font-size:12px;color:var(--dim);line-height:1.35}
+@media(max-width:720px){.ov{grid-template-columns:repeat(2,1fr)}}
 .sec{padding:clamp(36px,6vw,64px) var(--px);max-width:1280px;margin:0 auto}
 .head{max-width:680px;margin-bottom:22px}
 h2{font:400 clamp(26px,4.6vw,46px)/1.05 var(--d);letter-spacing:-.01em}
@@ -247,6 +254,12 @@ pre.rm-raw{background:#050505;border:1px solid #222;border-radius:8px;padding:12
 <div><strong>S3</strong><span>Target chip</span></div>
 <div><strong>3</strong><span>Firmware files</span></div>
 </div>
+<div class="ov">
+<a href="#flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg><b>Browser flashing</b><span>Write DuckyESP to an ESP32-S3 over USB, no tools installed.</span></a>
+<a href="#script-maker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg><b>Script Maker</b><span>Write and validate DuckyScript with live syntax checking.</span></a>
+<a href="#remote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 12 17.5 17.5M12 2v4M12 18v4"/></svg><b>Bluetooth Remote</b><span>Pair with a PIN, upload scripts and run them from this page.</span></a>
+<a href="#app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg><b>Android app</b><span>Full control from your phone over USB or Bluetooth LE.</span></a>
+</div>
 </section>
 
 <div class="dotline" aria-hidden="true"></div>
@@ -424,7 +437,7 @@ REPEAT 2</textarea>
 <section class="sec" id="remote">
 <div class="head">
 <h2>Remote.</h2>
-<p>Connect to your own DuckyESP over Bluetooth LE, sign in with its PIN and watch its state. This dashboard is read-only. Use it only with devices you own or are authorized to test.</p>
+<p>Connect to your own DuckyESP over Bluetooth LE, sign in with its six-digit PIN, upload a script from the editor above and start, pause, resume, stop or abort it. Use it only with devices you own or are authorized to test.</p>
 </div>
 <div class="win">
 <div class="bar"><i></i><i></i><i></i><span>DuckyESP Remote</span><em id="rm-state">Idle</em></div>
@@ -451,24 +464,48 @@ REPEAT 2</textarea>
 <div><dt>Device information</dt><dd id="rm-infoav">Unavailable</dd></div>
 </dl>
 <dl class="rm-grid" id="rm-dash">
-<div class="rm-tile"><dt>Firmware version</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Battery</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Output mode</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Device status</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Execution state</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Last error</dt><dd class="dim">-</dd></div>
-<div class="rm-tile"><dt>Device name (firmware)</dt><dd class="dim">-</dd></div>
+<div class="rm-tile"><dt>Firmware version</dt><dd class="dim" id="rm-d-fw">-</dd></div>
+<div class="rm-tile"><dt>Battery</dt><dd class="dim" id="rm-d-batt">-</dd></div>
+<div class="rm-tile"><dt>Output mode</dt><dd class="dim" id="rm-d-out">-</dd></div>
+<div class="rm-tile"><dt>USB host</dt><dd class="dim" id="rm-d-usb">-</dd></div>
+<div class="rm-tile"><dt>Execution state</dt><dd class="dim" id="rm-d-state">-</dd></div>
+<div class="rm-tile"><dt>Last error</dt><dd class="dim" id="rm-d-err">-</dd></div>
+<div class="rm-tile"><dt>Device name</dt><dd class="dim" id="rm-d-name">-</dd></div>
+<div class="rm-tile"><dt>Current line</dt><dd class="dim" id="rm-d-line">-</dd></div>
 </dl>
 <div>
 <div class="prog" aria-hidden="true"><div class="fill" id="rm-fill"></div></div>
-<div class="pl"><span>Execution progress</span><span id="rm-prog">-</span></div>
+<div class="pl"><span id="rm-d-preview">Execution progress</span><span id="rm-prog">-</span></div>
 </div>
-<div class="note warn" id="rm-layout" hidden><b>Values are shown as raw bytes.</b> Replies are length-checked and CRC-verified, but the firmware reference lists the fields without byte offsets, widths, enum values or string encoding, so they are not decoded rather than guessed.</div>
+<div class="win" id="rm-ctl" style="margin-top:4px">
+<div class="bar"><i></i><i></i><i></i><span>Upload &amp; Run</span><em id="rm-up-state">Idle</em></div>
+<div class="body">
+<aside class="side">
+<label>Script layout
+<select id="rm-layout-sel"><option value="0">EN-US</option><option value="1">DE-DE</option><option value="2">GB</option><option value="3">FR</option><option value="4">ES</option><option value="5">IT</option></select>
+</label>
+<label>Typing delay (ms per key)
+<input id="rm-typedelay" type="number" min="0" max="1000" value="10" style="background:#0f0f0f;border:1px solid #2c2c2c;border-radius:8px;padding:10px 12px;font-size:15px;width:100%">
+</label>
+<button class="btn primary" id="rm-upload" type="button" disabled>Upload script from editor</button>
+<button class="btn ghost" id="rm-cancelup" type="button" disabled>Cancel upload</button>
+<div class="note">Uploads the script currently in the Script Maker editor above to this device over Bluetooth.</div>
+</aside>
+<div class="main">
+<div class="note" id="rm-up-msg" role="status">Authenticate first to upload a script.</div>
+<ul class="sm-issues" id="rm-up-issues" hidden></ul>
+<div class="cta" style="justify-content:flex-start;margin-top:4px">
+<button class="btn primary" id="rm-start" type="button" disabled>Start</button>
+<button class="btn ghost" id="rm-pause" type="button" disabled>Pause</button>
+<button class="btn ghost" id="rm-resume" type="button" disabled>Resume</button>
+<button class="btn ghost" id="rm-stop" type="button" disabled>Stop</button>
+<button class="btn ghost" id="rm-abort" type="button" disabled>Abort</button>
+</div>
+</div>
+</div>
+</div>
+<div class="note" id="rm-layout" hidden>Decoded above from the device's authenticated replies. The raw frame bytes are shown below for reference.</div>
 <pre class="rm-raw" id="rm-raw" aria-label="Raw device replies">-</pre>
-<div class="rm-soon">
-<div class="rm-lock"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Remote Script Upload &mdash; Coming Soon...<b>Unavailable</b></h4><p>Sending scripts to the device from this page is not available yet.</p></div>
-<div class="rm-lock"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Remote Execution &mdash; Coming Soon...<b>Unavailable</b></h4><p>Starting or stopping scripts from this page is not available yet.</p></div>
-</div>
 </div>
 </div>
 </div>
@@ -833,13 +870,17 @@ const rmCryptoOk=!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
 const RM_SVC='d5c70001-6b3e-4c0a-9a53-4d7e5e2f0001';
 const RM_RX='d5c70002-6b3e-4c0a-9a53-4d7e5e2f0001';
 const RM_TX='d5c70003-6b3e-4c0a-9a53-4d7e5e2f0001';
-const RM_OP=Object.freeze({HELLO:0x01,AUTH:0x02,GET_INFO:0x03,GET_STATUS:0x04,HELLO_RSP:0x81,AUTH_RSP:0x82});
-const RM_SEND=new Set([RM_OP.HELLO,RM_OP.AUTH,RM_OP.GET_INFO,RM_OP.GET_STATUS]);
-const RM_NEEDS_AUTH=new Set([RM_OP.GET_INFO,RM_OP.GET_STATUS]);
+const RM_OP=Object.freeze({HELLO:0x01,AUTH:0x02,GET_INFO:0x03,GET_STATUS:0x04,SCRIPT_BEGIN:0x10,SCRIPT_CHUNK:0x11,SCRIPT_END:0x12,SCRIPT_CANCEL:0x13,SCRIPT_VALIDATE:0x14,START:0x20,PAUSE:0x21,RESUME:0x22,STOP:0x23,ABORT:0x24,HELLO_RSP:0x81,AUTH_RSP:0x82,INFO:0x83,STATUS:0x84,BEGIN_ACK:0x90,CHUNK_ACK:0x91,END_RSP:0x92,VALIDATE_RSP:0x94,ACK:0xFE,ERROR:0xFF});
+const RM_SEND=new Set([RM_OP.HELLO,RM_OP.AUTH,RM_OP.GET_INFO,RM_OP.GET_STATUS,RM_OP.SCRIPT_BEGIN,RM_OP.SCRIPT_CHUNK,RM_OP.SCRIPT_END,RM_OP.SCRIPT_CANCEL,RM_OP.SCRIPT_VALIDATE,RM_OP.START,RM_OP.PAUSE,RM_OP.RESUME,RM_OP.STOP,RM_OP.ABORT]);
+const RM_NEEDS_AUTH=new Set([RM_OP.GET_INFO,RM_OP.GET_STATUS,RM_OP.SCRIPT_BEGIN,RM_OP.SCRIPT_CHUNK,RM_OP.SCRIPT_END,RM_OP.SCRIPT_CANCEL,RM_OP.SCRIPT_VALIDATE,RM_OP.START,RM_OP.PAUSE,RM_OP.RESUME,RM_OP.STOP,RM_OP.ABORT]);
+const RM_LAYOUTS=['EN-US','DE-DE','GB','FR','ES','IT'];
+const RM_STATES=['Idle','Ready','Running','Paused','Completed','Stopped','Aborted','Error','Receiving'];
+const RM_ERRS={0:'None',1:'Malformed packet',2:'CRC mismatch',3:'Unknown opcode',4:'Not authenticated',5:'Authentication failed',6:'Too many attempts',7:'Invalid state',8:'No script loaded',9:'Script too large',10:'Chunk out of order',11:'Transfer incomplete',12:'Checksum mismatch',13:'Validation failed',14:'Invalid parameter',15:'USB host not ready',16:'Execution failed',17:'Aborted',18:'Internal error',19:'Busy'};
+const RM_SERRS={0:'None',1:'Unknown command',2:'Missing argument',3:'Invalid argument',4:'Unmappable character',5:'Line too long',6:'REPEAT without target',7:'Value out of range',8:'Too many lines',9:'Invalid key combination',10:'Invalid encoding',11:'Unexpected argument',12:'Unmatched block',13:'Block too deep',14:'Too many variables',15:'Undefined variable',16:'Invalid expression',17:'Division by zero'};
 const RM_MAXFAIL=5,RM_LOCKMS=30000,RM_TIMEOUT=6000,RM_POLL=3000;
 const rmEnc=new TextEncoder();
 const rmFails=new Map(),rmLocks=new Map();
-const rm={gen:0,rx:null,tx:null,buf:new Uint8Array(0),stale:0,pending:null,authed:false,authing:false,seq:0,poll:0,tick:0,gotInfo:false,gotStatus:false,miss:0,bad:0,maxFrame:0,quiet:false,raw:{info:'-',status:'-',other:'-'}};
+const rm={gen:0,rx:null,tx:null,buf:new Uint8Array(0),stale:0,pending:null,authed:false,authing:false,seq:0,poll:0,tick:0,gotInfo:false,gotStatus:false,miss:0,bad:0,maxFrame:0,quiet:false,uploading:false,info:null,status:null,raw:{info:'-',status:'-',other:'-'}};
 let btDev=null,btBusy=false,btManual=false;
 function rmNote(t,c=''){rmMsg.textContent=t;rmMsg.className='note '+c}
 function rmSetState(t,c=''){rmState.textContent=t;rmState.className=c}
@@ -849,6 +890,48 @@ function rmHex(b){return Array.from(b,x=>x.toString(16).padStart(2,'0')).join(' 
 function rmCat(parts){let n=0;for(const p of parts)n+=p.length;const o=new Uint8Array(n);let i=0;for(const p of parts){o.set(p,i);i+=p.length}return o}
 function rmEq(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
 function rmCrc(b){let c=0xFFFF;for(let i=0;i<b.length;i++){c^=b[i]<<8;for(let k=0;k<8;k++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c}
+function rmCrc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++){c^=b[i];for(let k=0;k<8;k++)c=(c&1)?((c>>>1)^0xEDB88320):(c>>>1)}return(~c)>>>0}
+function rmU16le(n){return new Uint8Array([n&255,(n>>8)&255])}
+function rmU32le(n){return new Uint8Array([n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255])}
+function rmDv(p){return new DataView(p.buffer,p.byteOffset,p.byteLength)}
+function rmStr8(p,o){const n=p[o];return{s:new TextDecoder().decode(p.subarray(o+1,o+1+n)),next:o+1+n}}
+function rmDecodeInfo(p){
+if(p.length<21)return null;
+const v=rmDv(p);
+const nm=rmStr8(p,20);
+let outputMode=0,bleName='';
+if(nm.next<p.length){
+outputMode=p[nm.next];
+const bn=rmStr8(p,nm.next+1);
+bleName=bn.s;
+}
+return{major:p[0],minor:p[1],patch:p[2],proto:p[3],layout:p[4],typingDelay:v.getUint16(5,true),startDelay:v.getUint16(7,true),flags:p[9],connBehavior:p[10],battery:p[11],maxScriptBytes:v.getUint32(12,true),scriptSize:v.getUint32(16,true),name:nm.s,outputMode,bleName};
+}
+function rmDecodeStatus(p){
+if(p.length<14)return null;
+const v=rmDv(p);
+const pv=rmStr8(p,13);
+return{state:p[0],lastError:p[1],currentLine:v.getUint16(2,true),totalLines:v.getUint16(4,true),elapsedMs:v.getUint32(6,true),progressPermille:v.getUint16(10,true),usbReady:p[12]!==0,preview:pv.s};
+}
+function rmDecodeError(p){
+if(p.length<5)return{code:0,opcode:0,detail:0,msg:''};
+const v=rmDv(p);
+const m=rmStr8(p,4);
+return{code:p[0],opcode:p[1],detail:v.getUint16(2,true),msg:m.s};
+}
+function rmParseValidation(p){
+const v=rmDv(p);
+const lineCount=v.getUint16(1,true);
+const errorCount=v.getUint16(3,true);
+const reported=p[5];
+const issues=[];
+let o=6;
+for(let i=0;i<reported;i++){
+issues.push({line:p[o]|(p[o+1]<<8),code:p[o+2]});
+o+=3;
+}
+return{status:p[0],lineCount,errorCount,reported,issues};
+}
 function rmBuild(op,seq,payload){
 if(!RM_SEND.has(op))throw rmErr('That request is not allowed.');
 const p=payload||new Uint8Array(0),n=p.length,f=new Uint8Array(8+n);
@@ -865,10 +948,32 @@ $('#rm-raw').textContent='GET_INFO\n'+rm.raw.info+'\n\nGET_STATUS\n'+rm.raw.stat
 }
 function rmDash(){
 const shown=rm.authed&&(rm.gotInfo||rm.gotStatus);
-document.querySelectorAll('#rm-dash dd').forEach(d=>{d.textContent=shown?'Not decoded':'-'});
-$('#rm-fill').style.width='0';
-$('#rm-prog').textContent=shown?'Not decoded':'-';
+const i=rm.info,s=rm.status;
+$('#rm-d-fw').textContent=i?('v'+i.major+'.'+i.minor+'.'+i.patch+' (proto '+i.proto+')'):'-';
+$('#rm-d-batt').textContent=i?(i.battery+'%'):'-';
+$('#rm-d-out').textContent=i?(i.outputMode===1?'Bluetooth keyboard':'USB keyboard'):'-';
+$('#rm-d-usb').textContent=s?(s.usbReady?'Ready':'Not ready'):(i?((i.flags&2)?'Ready':'Not ready'):'-');
+$('#rm-d-state').textContent=s?(RM_STATES[s.state]||('Unknown ('+s.state+')')):'-';
+$('#rm-d-err').textContent=s?(RM_ERRS[s.lastError]||('Code '+s.lastError)):'-';
+$('#rm-d-name').textContent=i?(i.name||'-'):'-';
+$('#rm-d-line').textContent=s?(s.currentLine+' / '+s.totalLines):'-';
+const pct=s?Math.min(100,s.progressPermille/10):0;
+$('#rm-fill').style.width=pct+'%';
+$('#rm-prog').textContent=s?(pct.toFixed(1)+'%'):'-';
+$('#rm-d-preview').textContent=s&&s.preview?('Now: '+s.preview):'Execution progress';
 $('#rm-layout').hidden=!shown;
+}
+function rmCtlUi(){
+const c=btConnected(),a=rm.authed,s=rm.status,st=s?s.state:-1;
+const busy=rm.uploading||btBusy;
+$('#rm-upload').disabled=!a||!c||busy;
+$('#rm-cancelup').disabled=!rm.uploading;
+$('#rm-start').disabled=!a||!c||busy||!(st===1||st===4||st===5||st===6||st===7);
+$('#rm-pause').disabled=!a||!c||busy||st!==2;
+$('#rm-resume').disabled=!a||!c||busy||st!==3;
+$('#rm-stop').disabled=!a||!c||busy||!(st===2||st===3);
+$('#rm-abort').disabled=!a||!c||busy||!(st===2||st===3||st===8);
+$('#rm-up-state').textContent=rm.uploading?'Uploading':a?'Ready':'Idle';
 }
 function rmChip(id,cls,t){const c=$(id);c.className='rm-chip'+(cls?' '+cls:'');c.querySelector('span').textContent=t}
 function rmUi(){
@@ -882,10 +987,11 @@ $('#rm-status').textContent=conn;
 $('#rm-gatt').textContent=c?'Connected':'No';
 const auth=rm.authed?'Authenticated':rm.authing?'Authenticating':c?'Not authenticated':'-';
 $('#rm-authst').textContent=auth;
-$('#rm-infoav').textContent=rm.authed?(rm.gotInfo?'Received (raw bytes)':'Requesting'):c?'Locked until authenticated':'Unavailable';
+$('#rm-infoav').textContent=rm.authed?(rm.gotInfo?'Received':'Requesting'):c?'Locked until authenticated':'Unavailable';
 rmChip('#rm-c-conn',c?'ok':btBusy?'warn':'','Bluetooth: '+conn.toLowerCase());
 rmChip('#rm-c-auth',rm.authed?'ok':rm.authing?'warn':c?'bad':'','Authentication: '+(rm.authed?'verified':rm.authing?'in progress':c?'required':'none'));
 rmDash();
+rmCtlUi();
 }
 function btMsg(e){
 const n=e&&e.name,m=e&&e.message?e.message:String(e);
@@ -926,13 +1032,27 @@ if(btConnected())rm.tx.stopNotifications().catch(()=>{});
 rm.rx=null;rm.tx=null;
 rm.buf=new Uint8Array(0);
 rm.authed=false;rm.authing=false;rm.gotInfo=false;rm.gotStatus=false;rm.miss=0;rm.bad=0;rm.maxFrame=0;
+rm.uploading=false;rm.info=null;rm.status=null;
 rm.raw={info:'-',status:'-',other:'-'};
+$('#rm-up-msg').textContent='Authenticate first to upload a script.';
+$('#rm-up-msg').className='note';
+$('#rm-up-issues').hidden=true;
+$('#rm-up-issues').innerHTML='';
 rmCloseDlg();
 rmRaw();
 }
 function rmOnFrame(f){
 const p=rm.pending;
-if(p&&p.accept(f)){clearTimeout(p.t);rm.pending=null;p.res(f);return}
+if(p){
+if(f.op===RM_OP.ERROR){
+clearTimeout(p.t);rm.pending=null;
+const e=rmDecodeError(f.payload);
+p.rej(rmErr(e.msg||('device error '+e.code),'DeviceError'));
+return;
+}
+if(p.accept(f)){clearTimeout(p.t);rm.pending=null;p.res(f);return}
+}
+if(f.op===RM_OP.STATUS){rm.status=rmDecodeStatus(f.payload)||rm.status;rm.gotStatus=true;rmUi()}
 if(rm.authed){rm.raw.other=rmFmt('Notification',f);rmRaw()}
 }
 function rmFeed(chunk){
@@ -1052,7 +1172,7 @@ try{
 const f=await rmRequest(info?RM_OP.GET_INFO:RM_OP.GET_STATUS,null,()=>true);
 if(gen!==rm.gen)return;
 rm.raw[kind]=rmFmt('Reply',f);
-if(info)rm.gotInfo=true;else rm.gotStatus=true;
+if(info){rm.gotInfo=true;rm.info=rmDecodeInfo(f.payload)||rm.info}else{rm.gotStatus=true;rm.status=rmDecodeStatus(f.payload)||rm.status}
 rm.miss=0;
 rmRaw();rmUi();
 }catch(e){
@@ -1066,9 +1186,75 @@ clearTimeout(rm.poll);
 const gen=rm.gen;
 rm.poll=setTimeout(async()=>{
 if(!rm.authed||gen!==rm.gen)return;
-if(!document.hidden&&$('#remote').classList.contains('on')&&!rm.pending&&!btBusy)await rmFetch('status');
+if(!document.hidden&&$('#remote').classList.contains('on')&&!rm.pending&&!btBusy&&!rm.uploading)await rmFetch('status');
 if(rm.authed&&gen===rm.gen&&rm.miss<3)rmPollNext();
 },RM_POLL);
+}
+function rmUpNote(t,c=''){const m=$('#rm-up-msg');m.textContent=t;m.className='note '+c}
+async function rmUploadScript(){
+if(!rm.authed||!btConnected()||rm.uploading||btBusy)return;
+const text=smTa.value;
+if(!text.trim()){rmUpNote('The editor is empty.','bad');return}
+const bytes=rmEnc.encode(text);
+if(bytes.length>32768){rmUpNote('Script exceeds the device limit of 32768 bytes.','bad');return}
+const layout=parseInt($('#rm-layout-sel').value,10)||0;
+const delay=Math.max(0,Math.min(1000,parseInt($('#rm-typedelay').value,10)||0));
+const crc=rmCrc32(bytes);
+const gen=rm.gen;
+rm.uploading=true;rmUi();
+$('#rm-up-issues').hidden=true;$('#rm-up-issues').innerHTML='';
+rmUpNote('Starting upload...');
+try{
+const beginPayload=rmCat([rmU32le(bytes.length),rmU32le(crc),new Uint8Array([layout]),rmU16le(delay),rmU16le(0)]);
+const bf=await rmRequest(RM_OP.SCRIPT_BEGIN,beginPayload,x=>x.op===RM_OP.BEGIN_ACK);
+if(gen!==rm.gen)return;
+const maxChunk=Math.max(1,bf.payload[1]|(bf.payload[2]<<8));
+let offset=0,index=0;
+while(offset<bytes.length){
+if(!rm.uploading||gen!==rm.gen){
+try{await rmRequest(RM_OP.SCRIPT_CANCEL,null,x=>x.op===RM_OP.ACK)}catch(e){}
+if(gen===rm.gen){rmUpNote('Upload canceled.','warn');rm.uploading=false;rmUi()}
+return;
+}
+const n=Math.min(maxChunk,bytes.length-offset);
+const chunkPayload=rmCat([rmU16le(index),bytes.subarray(offset,offset+n)]);
+const cf=await rmRequest(RM_OP.SCRIPT_CHUNK,chunkPayload,x=>x.op===RM_OP.CHUNK_ACK);
+if(gen!==rm.gen)return;
+const next=cf.payload[0]|(cf.payload[1]<<8);
+const ce=cf.payload[2];
+if(ce!==0&&ce!==10)throw rmErr('Chunk upload failed (code '+ce+').');
+if(ce===0)offset+=n;
+index=next;
+rmUpNote('Uploading... '+Math.min(bytes.length,offset)+' / '+bytes.length+' bytes');
+}
+const ef=await rmRequest(RM_OP.SCRIPT_END,rmU16le(index),x=>x.op===RM_OP.END_RSP);
+if(gen!==rm.gen)return;
+const rep=rmParseValidation(ef.payload);
+if(rep.errorCount>0){
+rmUpNote(rep.errorCount+' validation issue'+(rep.errorCount===1?'':'s')+' found. Upload rejected.','bad');
+$('#rm-up-issues').hidden=false;
+$('#rm-up-issues').innerHTML=rep.issues.map(x=>'<li>Line '+x.line+': '+(RM_SERRS[x.code]||('code '+x.code))+'</li>').join('');
+}else{
+rmUpNote('Script uploaded and validated. Press Start to run it.','ok');
+}
+}catch(e){
+if(gen!==rm.gen)return;
+rmUpNote(btMsg(e),'bad');
+}
+rm.uploading=false;rmUi();
+await rmFetch('status');
+await rmFetch('info');
+}
+async function rmCtl(op,label){
+if(btBusy||rm.uploading)return;
+try{
+await rmRequest(op,null,x=>x.op===RM_OP.ACK);
+rmNote(label+' sent.','ok');
+await rmFetch('status');
+}catch(e){
+rmNote(btMsg(e),'bad');
+}
+rmUi();
 }
 async function rmStart(){
 const gen=rm.gen;
@@ -1160,6 +1346,17 @@ rmDisc.addEventListener('click',rmDrop);
 rmAuthBtn.addEventListener('click',rmOpenDlg);
 addEventListener('pagehide',()=>{if(btConnected()){rmCleanup();try{btDev.gatt.disconnect()}catch(e){}}});
 if(btOk&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>{if(!a){rmNote('No Bluetooth adapter was detected, or Bluetooth is turned off.','warn')}}).catch(()=>{});
+$('#rm-upload').addEventListener('click',rmUploadScript);
+$('#rm-cancelup').addEventListener('click',()=>{
+if(!rm.uploading)return;
+rm.uploading=false;
+rmUpNote('Canceling upload...','warn');
+});
+$('#rm-start').addEventListener('click',()=>rmCtl(RM_OP.START,'Start'));
+$('#rm-pause').addEventListener('click',()=>rmCtl(RM_OP.PAUSE,'Pause'));
+$('#rm-resume').addEventListener('click',()=>rmCtl(RM_OP.RESUME,'Resume'));
+$('#rm-stop').addEventListener('click',()=>rmCtl(RM_OP.STOP,'Stop'));
+$('#rm-abort').addEventListener('click',()=>rmCtl(RM_OP.ABORT,'Abort'));
 rmRaw();rmUi();
 
 const pwaBtn=$('#pwa-btn'),pwaMsg=$('#pwa-msg'),swMsg=$('#sw-msg');

@@ -14,7 +14,8 @@ data class ScriptEntity(
     val typingDelayMs: Int,
     val favorite: Boolean,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val folderId: Long? = null
 ) {
     fun toDomain(): Script = Script(
         id = id,
@@ -24,7 +25,8 @@ data class ScriptEntity(
         typingDelayMs = typingDelayMs,
         favorite = favorite,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        folderId = folderId
     )
 
     companion object {
@@ -36,7 +38,8 @@ data class ScriptEntity(
             typingDelayMs = s.typingDelayMs,
             favorite = s.favorite,
             createdAt = s.createdAt,
-            updatedAt = s.updatedAt
+            updatedAt = s.updatedAt,
+            folderId = s.folderId
         )
     }
 }

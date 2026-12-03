@@ -7,6 +7,7 @@
 #include "ExecStateMachine.h"
 #include "HidSink.h"
 #include "KeyboardLayout.h"
+#include "ScriptExpression.h"
 #include "ScriptParser.h"
 
 namespace duckyesp {
@@ -35,10 +36,25 @@ public:
     const char* preview() const { return preview_; }
 
 private:
+    struct Block {
+        ControlKind kind;
+        size_t pos;
+        size_t line;
+    };
+
     bool fetch(Command& cmd, uint32_t now);
+    bool runControl(const Command& cmd, size_t lineStart, uint32_t now);
+    bool enterIf(Command cond, uint32_t now);
+    bool skipBlock(bool stopAtBranch, ControlKind closer, ControlKind& found, const char*& foundLine, size_t& foundLen);
+    bool evaluate(const Command& cmd, int32_t& value, uint32_t now);
+    bool evaluateBounded(const Command& cmd, uint32_t minValue, uint32_t maxValue, uint32_t& value, uint32_t now);
+    bool pushBlock(ControlKind kind, size_t pos, size_t line, uint32_t now);
+    bool failRun(uint32_t now);
     bool runCommand(const Command& cmd, uint32_t now);
     void typeNext(uint32_t now);
     bool emitKey(uint8_t modifiers, uint8_t usage, bool hasKey);
+    bool applyHold(const Command& cmd);
+    void clearHeld();
     bool handleSendFailure();
     void finishRun(uint32_t now, ExecEvent event, uint8_t error);
     void setPreview(const char* line, size_t len, const Command& cmd);
@@ -68,6 +84,11 @@ private:
     uint32_t repeatRemaining_;
     Command lastCmd_;
     bool hasLast_;
+    uint8_t heldMods_;
+    uint8_t heldKeys_[6];
+    VariableTable vars_;
+    Block blocks_[kMaxBlockDepth];
+    size_t blockDepth_;
     char preview_[kCommandPreviewBytes + 1];
 };
 

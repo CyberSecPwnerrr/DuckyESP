@@ -14,7 +14,7 @@ sealed class DuckyException(message: String, cause: Throwable? = null) : Excepti
 
     class ConnectionFailed(val status: Int) : DuckyException("Could not connect to the device (GATT status $status).")
 
-    class Disconnected : DuckyException("The device disconnected.")
+    class Disconnected(val status: Int? = null) : DuckyException(disconnectMessage(status))
 
     class Timeout(what: String) : DuckyException("The device did not respond in time ($what).")
 
@@ -46,6 +46,22 @@ sealed class DuckyException(message: String, cause: Throwable? = null) : Excepti
     class InvalidName : DuckyException("Use 1 to 20 letters, digits, spaces, underscores or dashes, without leading or trailing spaces.")
 
     companion object {
+        fun disconnectMessage(status: Int?): String {
+            val reason = status?.let { gattReason(it) } ?: return "The device disconnected."
+            return "The device disconnected ($reason)."
+        }
+
+        fun gattReason(status: Int): String? = when (status) {
+            0 -> null
+            8 -> "link timed out, signal lost or device out of range"
+            19 -> "the device ended the connection"
+            22 -> "the phone ended the connection"
+            34 -> "Bluetooth link response timed out"
+            62 -> "connection could not be established"
+            133 -> "Bluetooth stack error 133"
+            else -> "Bluetooth status $status"
+        }
+
         fun scanReason(code: Int): String = when (code) {
             1 -> "already started"
             2 -> "app registration failed"

@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duckyesp.app.data.ConnectionState
 import com.duckyesp.app.data.DeviceRepository
+import com.duckyesp.app.data.FirmwareUpdateRepository
 import com.duckyesp.app.data.ScanState
 import com.duckyesp.app.data.prefs.AppSettings
 import com.duckyesp.app.data.prefs.SettingsRepository
 import com.duckyesp.app.domain.error.DuckyException
+import com.duckyesp.app.domain.firmware.FirmwareUpdateState
 import com.duckyesp.app.domain.layout.KeyboardLayout
 import com.duckyesp.app.domain.protocol.ConfigUpdate
 import com.duckyesp.app.domain.protocol.DeviceInfo
@@ -28,14 +30,16 @@ data class DeviceUiState(
     val settings: AppSettings = AppSettings(),
     val busy: Boolean = false,
     val message: String? = null,
-    val bluetoothEnabled: Boolean = true
+    val bluetoothEnabled: Boolean = true,
+    val firmware: FirmwareUpdateState = FirmwareUpdateState()
 )
 
 private data class Local(val busy: Boolean = false, val message: String? = null)
 
 class DeviceViewModel(
     private val device: DeviceRepository,
-    private val settings: SettingsRepository
+    private val settings: SettingsRepository,
+    private val firmwareUpdates: FirmwareUpdateRepository
 ) : ViewModel() {
 
     private val local = MutableStateFlow(Local())
@@ -46,7 +50,8 @@ class DeviceViewModel(
         device.info,
         device.status,
         settings.settings,
-        local
+        local,
+        firmwareUpdates.state
     ) { values ->
         DeviceUiState(
             connection = values[0] as ConnectionState,
@@ -56,7 +61,8 @@ class DeviceViewModel(
             settings = values[4] as AppSettings,
             busy = (values[5] as Local).busy,
             message = (values[5] as Local).message,
-            bluetoothEnabled = device.isBluetoothEnabled()
+            bluetoothEnabled = device.isBluetoothEnabled(),
+            firmware = values[6] as FirmwareUpdateState
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DeviceUiState())
 
@@ -81,6 +87,12 @@ class DeviceViewModel(
     fun forget(address: String) = device.forgetDevice(address)
 
     fun dismissMessage() = local.update { it.copy(message = null) }
+
+    fun checkFirmware() = firmwareUpdates.check(force = true)
+
+    fun dismissFirmware(version: String) = firmwareUpdates.dismiss(version)
+
+    fun clearFirmwareError() = firmwareUpdates.clearError()
 
     private fun configure(success: String, update: ConfigUpdate) {
         if (local.value.busy) return

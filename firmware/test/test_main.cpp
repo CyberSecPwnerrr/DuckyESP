@@ -15,6 +15,7 @@
 #include "../DuckyESP/OutputRouter.h"
 #include "../DuckyESP/Protocol.h"
 #include "../DuckyESP/ScriptExecutor.h"
+#include "../DuckyESP/ScriptExpression.h"
 #include "../DuckyESP/ScriptParser.h"
 #include "../DuckyESP/ScriptStore.h"
 
@@ -251,7 +252,21 @@ static void testLayouts() {
     CHECK(!lookupKey(Layout::EN, 0x20AC, ks));
     Layout l;
     CHECK(layoutFromId(1, l) && l == Layout::DE);
-    CHECK(!layoutFromId(2, l));
+    CHECK(layoutFromId(5, l) && l == Layout::IT);
+    CHECK(!layoutFromId(6, l));
+    CHECK(key(Layout::GB, '#').usage == 0x32 && key(Layout::GB, '#').modifiers == 0);
+    CHECK(key(Layout::GB, '"').usage == 0x1F && key(Layout::GB, '"').modifiers == 0x02);
+    CHECK(key(Layout::GB, 0x00A3).usage == 0x20);
+    CHECK(key(Layout::FR, 'a').usage == 0x14);
+    CHECK(key(Layout::FR, 'm').usage == 0x33);
+    CHECK(key(Layout::FR, '1').usage == 0x1E && key(Layout::FR, '1').modifiers == 0x02);
+    CHECK(key(Layout::FR, '@').usage == 0x27 && key(Layout::FR, '@').modifiers == 0x40);
+    CHECK(key(Layout::FR, '^').dead);
+    CHECK(key(Layout::ES, '@').usage == 0x1F && key(Layout::ES, '@').modifiers == 0x40);
+    CHECK(key(Layout::ES, 0x00F1).usage == 0x33);
+    CHECK(key(Layout::IT, '@').usage == 0x33 && key(Layout::IT, '@').modifiers == 0x40);
+    CHECK(key(Layout::IT, 0x20AC).usage == 0x22);
+    CHECK(!lookupKey(Layout::GB, 0x00FC, ks));
 }
 
 static bool parse(const char* line, Layout l, bool rep, Command& c, ParseError& e) {
@@ -261,6 +276,21 @@ static bool parse(const char* line, Layout l, bool rep, Command& c, ParseError& 
 static void testParser() {
     Command c;
     ParseError e;
+    CHECK(parse("CTRL ALT DELETE", Layout::EN, false, c, e) && c.type == CommandType::Key &&
+          c.modifiers == (kModLeftCtrl | kModLeftAlt) && c.usage == 0x4C && c.hasKey);
+    CHECK(parse("CTRL SHIFT ESC", Layout::EN, false, c, e) && c.modifiers == (kModLeftCtrl | kModLeftShift) && c.usage == 0x29);
+    CHECK(parse("GUI SHIFT s", Layout::EN, false, c, e) && c.modifiers == (kModLeftGui | kModLeftShift) && c.usage == 0x16);
+    CHECK(parse("CTRL-ALT t", Layout::EN, false, c, e) && c.modifiers == (kModLeftCtrl | kModLeftAlt) && c.usage == 0x17);
+    CHECK(parse("ALT", Layout::EN, false, c, e) && c.modifiers == kModLeftAlt && !c.hasKey);
+    CHECK(!parse("CTRL CTRL c", Layout::EN, false, c, e) && e.code == SERR_INVALID_KEY_COMBINATION);
+    CHECK(parse("HOLD SHIFT", Layout::EN, false, c, e) && c.type == CommandType::Hold && c.modifiers == kModLeftShift && !c.hasKey);
+    CHECK(parse("HOLD a", Layout::EN, false, c, e) && c.type == CommandType::Hold && c.usage == 0x04);
+    CHECK(!parse("HOLD", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(parse("RELEASE a", Layout::EN, false, c, e) && c.type == CommandType::Release && c.usage == 0x04);
+    CHECK(parse("RELEASE", Layout::EN, false, c, e) && c.type == CommandType::ReleaseAll);
+    CHECK(parse("REM_BLOCK", Layout::EN, false, c, e) && c.type == CommandType::Nop);
+    CHECK(isBlockCommentStart("  REM_BLOCK ", 11) && !isBlockCommentStart("REM_BLOCK x", 11));
+    CHECK(isBlockCommentEnd("END_REM", 7));
     CHECK(parse("", Layout::EN, false, c, e) && c.type == CommandType::Nop);
     CHECK(parse("REM hello", Layout::EN, false, c, e) && c.type == CommandType::Nop);
     CHECK(parse("STRING Hello World", Layout::EN, false, c, e) && c.type == CommandType::Text && c.textLen == 11);
@@ -352,6 +382,36 @@ struct ExecFixture {
 };
 
 static void testExecutor() {
+    {
+        ExecFixture f;
+        f.load("REM_BLOCK\nSTRING nope\nBOGUS\nEND_REM\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        std::vector<Report> p = f.sink.presses();
+        CHECK(p.size() == 1 && p[0].key == 0x04);
+    }
+    {
+        ExecFixture f;
+        f.load("HOLD SHIFT\nSTRING a\nRELEASE SHIFT\nSTRING b\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        std::vector<Report> p = f.sink.presses();
+        bool upperA = false;
+        bool lowerB = false;
+        for (const Report& r : p) {
+            upperA = upperA || (r.key == 0x04 && (r.mods & kModLeftShift) != 0);
+            lowerB = lowerB || (r.key == 0x05 && r.mods == 0);
+        }
+        CHECK(upperA && lowerB);
+        CHECK(f.sink.releases > 0);
+    }
+    {
+        ExecFixture f;
+        f.load("CTRL ALT DELETE\n");
+        f.runAll();
+        std::vector<Report> p = f.sink.presses();
+        CHECK(p.size() == 1 && p[0].mods == (kModLeftCtrl | kModLeftAlt) && p[0].key == 0x4C);
+    }
     {
         ExecFixture f;
         f.load("STRING Hi!\nENTER\nCTRL c\n");
@@ -472,6 +532,426 @@ static void testExecutor() {
     }
 }
 
+static bool evalText(const char* text, const VariableTable* vars, bool runtime, int32_t& out, uint8_t& code) {
+    ExprError e;
+    bool ok = evaluateExpression(text, strlen(text), vars, runtime, out, e);
+    code = ok ? 0 : e.code;
+    return ok;
+}
+
+static void testExpressions() {
+    int32_t v = 0;
+    uint8_t code = 0;
+    CHECK(evalText("1 + 2 * 3", nullptr, true, v, code) && v == 7);
+    CHECK(evalText("(1 + 2) * 3", nullptr, true, v, code) && v == 9);
+    CHECK(evalText("10 / 3", nullptr, true, v, code) && v == 3);
+    CHECK(evalText("10 % 3", nullptr, true, v, code) && v == 1);
+    CHECK(evalText("-5 + 2", nullptr, true, v, code) && v == -3);
+    CHECK(evalText("5 - -2", nullptr, true, v, code) && v == 7);
+    CHECK(evalText("3 > 2", nullptr, true, v, code) && v == 1);
+    CHECK(evalText("3 <= 2", nullptr, true, v, code) && v == 0);
+    CHECK(evalText("2 == 2 && 3 != 4", nullptr, true, v, code) && v == 1);
+    CHECK(evalText("0 || 0", nullptr, true, v, code) && v == 0);
+    CHECK(evalText("!0", nullptr, true, v, code) && v == 1);
+    CHECK(evalText("!5", nullptr, true, v, code) && v == 0);
+    CHECK(evalText("TRUE && !FALSE", nullptr, true, v, code) && v == 1);
+    CHECK(evalText("  7  ", nullptr, true, v, code) && v == 7);
+    CHECK(evalText("2147483647", nullptr, true, v, code) && v == 2147483647);
+    CHECK(!evalText("2147483648", nullptr, true, v, code) && code == SERR_VALUE_OUT_OF_RANGE);
+    CHECK(!evalText("2147483647 + 1", nullptr, true, v, code) && code == SERR_VALUE_OUT_OF_RANGE);
+    CHECK(evalText("2147483647 + 1", nullptr, false, v, code));
+    CHECK(!evalText("1 / 0", nullptr, true, v, code) && code == SERR_DIVISION_BY_ZERO);
+    CHECK(!evalText("1 % 0", nullptr, true, v, code) && code == SERR_DIVISION_BY_ZERO);
+    CHECK(evalText("1 / 0", nullptr, false, v, code));
+    CHECK(evalText("0 && 1 / 0", nullptr, true, v, code) && v == 0);
+    CHECK(evalText("1 || 1 / 0", nullptr, true, v, code) && v == 1);
+    CHECK(!evalText("", nullptr, true, v, code) && code == SERR_MISSING_ARGUMENT);
+    CHECK(!evalText("   ", nullptr, true, v, code) && code == SERR_MISSING_ARGUMENT);
+    CHECK(!evalText("1 +", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("(1", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("1)", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("1 = 1", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("5abc", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("foo", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("$", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("$1a", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("$aaaaaaaaaaaaaaaaaaaa", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(!evalText("((((((((1))))))))", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(evalText("((((((1))))))", nullptr, true, v, code) && v == 1);
+    CHECK(!evalText("!!!!!!!!!!!!!!!!!!!!1", nullptr, true, v, code) && code == SERR_INVALID_EXPRESSION);
+    CHECK(evalText("$anything + 1", nullptr, false, v, code));
+
+    VariableTable vars;
+    int a = vars.declare("a", 1);
+    int b = vars.declare("count_2", 7);
+    CHECK(a == 0 && b == 1 && vars.count() == 2);
+    CHECK(vars.declare("a", 1) == 0 && vars.count() == 2);
+    CHECK(vars.find("count_2", 7) == 1 && vars.find("count", 5) == -1 && vars.find("c", 1) == -1);
+    CHECK(vars.declare("", 0) == -1);
+    CHECK(vars.declare("aaaaaaaaaaaaaaaaa", 17) == -1);
+    vars.set(a, 4);
+    vars.set(b, 10);
+    CHECK(evalText("$a * $count_2", &vars, true, v, code) && v == 40);
+    CHECK(!evalText("$missing", &vars, true, v, code) && code == SERR_UNDEFINED_VARIABLE);
+    CHECK(evalText("$a<5&&$count_2>=10", &vars, true, v, code) && v == 1);
+    vars.resetValues();
+    CHECK(vars.get(a) == 0 && vars.get(b) == 0 && vars.count() == 2);
+    char name[2] = {0, 0};
+    VariableTable full;
+    int declared = 0;
+    for (int i = 0; i < 20; i++) {
+        name[0] = static_cast<char>('a' + i);
+        if (full.declare(name, 1) >= 0) {
+            declared++;
+        }
+    }
+    CHECK(declared == static_cast<int>(kMaxVariables));
+    CHECK(scanVariableName("abc_1 x", 7) == 5 && scanVariableName("1a", 2) == 0 && scanVariableName("_", 1) == 1);
+}
+
+static void testControlParsing() {
+    Command c;
+    ParseError e;
+    CHECK(parse("VAR $i = 0", Layout::EN, false, c, e) && c.type == CommandType::Var && c.nameLen == 1 && c.name[0] == 'i');
+    CHECK(parse("VAR $count=1+2", Layout::EN, false, c, e) && c.type == CommandType::Var && c.nameLen == 5 && c.exprLen == 3);
+    CHECK(!parse("VAR", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(!parse("VAR i = 1", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("VAR $i", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("VAR $i ==", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("VAR $i =", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(!parse("VAR $i = 1 +", Layout::EN, false, c, e) && e.code == SERR_INVALID_EXPRESSION);
+    CHECK(parse("$i = $i + 1", Layout::EN, false, c, e) && c.type == CommandType::Assign && c.nameLen == 1);
+    CHECK(parse("$i=5", Layout::EN, false, c, e) && c.type == CommandType::Assign);
+    CHECK(!parse("$i == 5", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("$", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(parse("IF ($a > 1) THEN", Layout::EN, false, c, e) && c.type == CommandType::If && c.exprLen == 8);
+    CHECK(parse("IF $a > 1 THEN", Layout::EN, false, c, e) && c.type == CommandType::If);
+    CHECK(parse("IF ($a>1)THEN", Layout::EN, false, c, e) && c.type == CommandType::If);
+    CHECK(!parse("IF ($a > 1)", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("IF $aTHEN", Layout::EN, false, c, e) && e.code == SERR_INVALID_ARGUMENT);
+    CHECK(!parse("IF", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(!parse("IF THEN", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(parse("ELSE IF 1 == 1 THEN", Layout::EN, false, c, e) && c.type == CommandType::ElseIf);
+    CHECK(parse("ELSE", Layout::EN, false, c, e) && c.type == CommandType::Else);
+    CHECK(!parse("ELSE now", Layout::EN, false, c, e) && e.code == SERR_UNEXPECTED_ARGUMENT);
+    CHECK(!parse("ELSE IF THEN", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(parse("END_IF", Layout::EN, false, c, e) && c.type == CommandType::EndIf);
+    CHECK(parse("END_WHILE", Layout::EN, false, c, e) && c.type == CommandType::EndWhile);
+    CHECK(!parse("END_IF now", Layout::EN, false, c, e) && e.code == SERR_UNEXPECTED_ARGUMENT);
+    CHECK(parse("WHILE ($i < 3)", Layout::EN, false, c, e) && c.type == CommandType::While);
+    CHECK(parse("WHILE TRUE", Layout::EN, false, c, e) && c.type == CommandType::While);
+    CHECK(!parse("WHILE", Layout::EN, false, c, e) && e.code == SERR_MISSING_ARGUMENT);
+    CHECK(parse("DELAY $ms", Layout::EN, false, c, e) && c.type == CommandType::Delay && c.exprLen == 3);
+    CHECK(parse("DELAY (5 + 5)", Layout::EN, false, c, e) && c.exprLen == 7);
+    CHECK(!parse("DELAY $", Layout::EN, false, c, e) && e.code == SERR_INVALID_EXPRESSION);
+    CHECK(parse("REPEAT $n", Layout::EN, true, c, e) && c.type == CommandType::Repeat && c.exprLen == 2);
+    CHECK(!parse("REPEAT $n", Layout::EN, false, c, e) && e.code == SERR_REPEAT_WITHOUT_TARGET);
+
+    VariableTable vars;
+    vars.declare("x", 1);
+    const char* ifLine = "IF $x > 0 THEN";
+    CHECK(parseLine(ifLine, strlen(ifLine), Layout::EN, false, c, e, &vars));
+    const char* bad = "IF $y > 0 THEN";
+    CHECK(!parseLine(bad, strlen(bad), Layout::EN, false, c, e, &vars) && e.code == SERR_UNDEFINED_VARIABLE);
+    const char* assign = "$y = 1";
+    CHECK(!parseLine(assign, strlen(assign), Layout::EN, false, c, e, &vars) && e.code == SERR_UNDEFINED_VARIABLE);
+    const char* decl = "VAR $y = $x + 1";
+    CHECK(parseLine(decl, strlen(decl), Layout::EN, false, c, e, &vars));
+    const char* selfRef = "VAR $z = $z + 1";
+    CHECK(!parseLine(selfRef, strlen(selfRef), Layout::EN, false, c, e, &vars) && e.code == SERR_UNDEFINED_VARIABLE);
+
+    CHECK(classifyControl("  IF x THEN", 11) == ControlKind::If);
+    CHECK(classifyControl("ELSE IF x THEN", 14) == ControlKind::ElseIf);
+    CHECK(classifyControl("ELSE", 4) == ControlKind::Else);
+    CHECK(classifyControl("ELSEIF", 6) == ControlKind::None);
+    CHECK(classifyControl("END_IF", 6) == ControlKind::EndIf);
+    CHECK(classifyControl("END_WHILE", 9) == ControlKind::EndWhile);
+    CHECK(classifyControl("WHILE 1", 7) == ControlKind::While);
+    CHECK(classifyControl("STRING IF", 9) == ControlKind::None);
+    CHECK(classifyControl("", 0) == ControlKind::None);
+
+    const char* name = nullptr;
+    const char* expr = nullptr;
+    size_t nameLen = 0;
+    size_t exprLen = 0;
+    CHECK(parseVarHeader("  VAR $abc = 4 + 1", 18, name, nameLen, expr, exprLen) && nameLen == 3 && exprLen == 5);
+    CHECK(!parseVarHeader("VAR $abc", 8, name, nameLen, expr, exprLen));
+    CHECK(!parseVarHeader("VARX $a = 1", 11, name, nameLen, expr, exprLen));
+    CHECK(!parseVarHeader("STRING VAR $a = 1", 17, name, nameLen, expr, exprLen));
+
+    VariableTable collected;
+    const char* script = "VAR $a = 1\nREM_BLOCK\nVAR $hidden = 1\nEND_REM\nVAR $b = 2\n$a = 3\n";
+    collectVariables(script, strlen(script), collected);
+    CHECK(collected.count() == 2 && collected.find("a", 1) == 0 && collected.find("b", 1) == 1 && collected.find("hidden", 6) < 0);
+}
+
+static ValidationReport validateText(const char* text) {
+    ValidationReport rep;
+    validateScript(text, strlen(text), Layout::EN, rep);
+    return rep;
+}
+
+static void testControlValidation() {
+    ValidationReport r = validateText("VAR $i = 0\nWHILE $i < 3\n  STRING a\n  $i = $i + 1\nEND_WHILE\n");
+    CHECK(r.errorCount == 0 && r.lineCount == 5);
+    r = validateText("VAR $i = 1\nIF $i == 1 THEN\nSTRING a\nELSE IF $i == 2 THEN\nSTRING b\nELSE\nSTRING c\nEND_IF\n");
+    CHECK(r.errorCount == 0);
+    r = validateText("IF 1 THEN\nWHILE 0\nIF 1 THEN\nSTRING a\nEND_IF\nEND_WHILE\nEND_IF\n");
+    CHECK(r.errorCount == 0);
+    r = validateText("END_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 1 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("IF 1 THEN\nSTRING a\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 1 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("WHILE 1\nIF 1 THEN\nEND_WHILE\n");
+    CHECK(r.errorCount >= 1 && r.issues[0].line == 3 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("IF 1 THEN\nELSE\nELSE\nEND_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 3 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("IF 1 THEN\nELSE\nELSE IF 1 THEN\nEND_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 3 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("ELSE\n");
+    CHECK(r.errorCount == 1 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("WHILE 1\nEND_IF\nEND_WHILE\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 2 && r.issues[0].code == SERR_UNMATCHED_BLOCK);
+    r = validateText("STRING a\nREPEAT 2\nIF 1 THEN\nREPEAT 2\nEND_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 4 && r.issues[0].code == SERR_REPEAT_WITHOUT_TARGET);
+    r = validateText("IF 1 THEN\nEND_IF\nREPEAT 2\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 3 && r.issues[0].code == SERR_REPEAT_WITHOUT_TARGET);
+    r = validateText("VAR $a = 1\nREPEAT 2\n");
+    CHECK(r.errorCount == 1 && r.issues[0].code == SERR_REPEAT_WITHOUT_TARGET);
+    r = validateText("IF $nope == 1 THEN\nEND_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 1 && r.issues[0].code == SERR_UNDEFINED_VARIABLE);
+    r = validateText("VAR $a = $a + 1\n$a = 2\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 1 && r.issues[0].code == SERR_UNDEFINED_VARIABLE);
+    r = validateText("IF 1 THEN\nSTRING a\n");
+    CHECK(r.errorCount == 1);
+    r = validateText("REM_BLOCK\nIF 1 THEN\nEND_REM\nSTRING a\n");
+    CHECK(r.errorCount == 0);
+    r = validateText("IF 1 THEN\nSTRING a\nEND_IF\nEND_IF\n");
+    CHECK(r.errorCount == 1 && r.issues[0].line == 4);
+
+    std::string deep;
+    for (size_t i = 0; i < kMaxBlockDepth + 1; i++) {
+        deep += "IF 1 THEN\n";
+    }
+    for (size_t i = 0; i < kMaxBlockDepth + 1; i++) {
+        deep += "END_IF\n";
+    }
+    r = validateText(deep.c_str());
+    CHECK(r.errorCount == 1 && r.issues[0].code == SERR_BLOCK_TOO_DEEP && r.issues[0].line == kMaxBlockDepth + 1);
+    std::string ok;
+    for (size_t i = 0; i < kMaxBlockDepth; i++) {
+        ok += "IF 1 THEN\n";
+    }
+    for (size_t i = 0; i < kMaxBlockDepth; i++) {
+        ok += "END_IF\n";
+    }
+    r = validateText(ok.c_str());
+    CHECK(r.errorCount == 0);
+
+    std::string many;
+    for (size_t i = 0; i < kMaxVariables + 1; i++) {
+        many += "VAR $v" + std::to_string(i) + " = 0\n";
+    }
+    r = validateText(many.c_str());
+    CHECK(r.errorCount == 1 && r.issues[0].code == SERR_TOO_MANY_VARIABLES && r.issues[0].line == kMaxVariables + 1);
+    std::string exact;
+    for (size_t i = 0; i < kMaxVariables; i++) {
+        exact += "VAR $v" + std::to_string(i) + " = 0\n";
+    }
+    r = validateText(exact.c_str());
+    CHECK(r.errorCount == 0);
+}
+
+static std::vector<uint8_t> typedKeys(ExecFixture& f) {
+    std::vector<uint8_t> keys;
+    for (const Report& r : f.sink.presses()) {
+        keys.push_back(r.key);
+    }
+    return keys;
+}
+
+static void testControlExecution() {
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 3\nSTRING a\n$i = $i + 1\nEND_WHILE\nSTRING b\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x04, 0x04, 0x04, 0x05}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 5\nWHILE $i < 3\nSTRING a\nEND_WHILE\nSTRING b\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x05}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $x = 1\nIF $x == 1 THEN\nSTRING a\nELSE IF $x == 2 THEN\nSTRING b\nELSE\nSTRING c\nEND_IF\nSTRING d\n");
+        f.runAll();
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x04, 0x07}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $x = 2\nIF $x == 1 THEN\nSTRING a\nELSE IF $x == 2 THEN\nSTRING b\nELSE\nSTRING c\nEND_IF\nSTRING d\n");
+        f.runAll();
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x05, 0x07}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $x = 3\nIF $x == 1 THEN\nSTRING a\nELSE IF $x == 2 THEN\nSTRING b\nELSE\nSTRING c\nEND_IF\nSTRING d\n");
+        f.runAll();
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x06, 0x07}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $x = 3\nIF $x == 1 THEN\nSTRING a\nELSE IF $x == 2 THEN\nSTRING b\nEND_IF\nSTRING d\n");
+        f.runAll();
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x07}));
+    }
+    {
+        ExecFixture f;
+        f.load("IF 0 THEN\nIF 1 THEN\nSTRING a\nEND_IF\nWHILE 1\nSTRING b\nEND_WHILE\nELSE\nSTRING c\nEND_IF\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x06}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 4\nIF $i % 2 == 0 THEN\nSTRING e\nELSE\nSTRING o\nEND_IF\n$i = $i + 1\nEND_WHILE\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x08, 0x12, 0x08, 0x12}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 2\nVAR $j = 0\nWHILE $j < 2\nSTRING x\n$j = $j + 1\nEND_WHILE\n$i = $i + 1\nEND_WHILE\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK(typedKeys(f).size() == 4);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $n = 3\nSTRING a\nREPEAT $n\nSTRING b\n");
+        f.runAll();
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x04, 0x04, 0x04, 0x04, 0x05}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 2\nSTRING a\nREPEAT 2\n$i = $i + 1\nEND_WHILE\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK(typedKeys(f).size() == 6);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $ms = 40\nDELAY $ms\nSTRING a\n");
+        uint32_t end = f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed && end >= 40);
+        CHECK(typedKeys(f).size() == 1);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $ms = 0\nDELAY $ms\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Error);
+        CHECK(f.sink.presses().empty());
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $n = 5000\nSTRING a\nREPEAT $n\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Error);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $z = 0\nVAR $r = 10 / $z\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Error);
+        CHECK(f.sink.presses().empty());
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $z = 0\nIF $z != 0 && 10 / $z > 1 THEN\nSTRING a\nELSE\nSTRING b\nEND_IF\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK((typedKeys(f) == std::vector<uint8_t>{0x05}));
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $a = 1\nIF $a == 1 THEN\nVAR $late = 7\nEND_IF\nIF $late == 7 THEN\nSTRING a\nEND_IF\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK(typedKeys(f).size() == 1);
+    }
+    {
+        ExecFixture f;
+        f.load("IF 0 THEN\nVAR $late = 7\nEND_IF\nIF $late == 0 THEN\nSTRING a\nEND_IF\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK(typedKeys(f).size() == 1);
+    }
+    {
+        ExecFixture f;
+        f.load("END_IF\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Error);
+    }
+    {
+        ExecFixture f;
+        f.load("IF 0 THEN\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Error);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 3\n$i = $i + 1\nEND_WHILE\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        CHECK(f.exec.progressPermille() == 1000);
+    }
+    {
+        ExecFixture f;
+        f.load("WHILE TRUE\nEND_WHILE\n");
+        f.exec.start(0);
+        uint32_t now = 0;
+        for (int i = 0; i < 2000; i++) {
+            f.exec.tick(now++);
+        }
+        CHECK(f.machine.state() == ExecState::Running);
+        CHECK(f.exec.pause(now) && f.machine.state() == ExecState::Paused);
+        CHECK(f.exec.resume(now) && f.machine.state() == ExecState::Running);
+        f.exec.abort(now);
+        CHECK(f.machine.state() == ExecState::Aborted);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 100000\n$i = $i + 1\nEND_WHILE\nSTRING a\n");
+        f.exec.start(0);
+        uint32_t now = 0;
+        int ticks = 0;
+        while (f.machine.state() == ExecState::Running && ticks < 100) {
+            f.exec.tick(now++);
+            ticks++;
+        }
+        CHECK(f.machine.state() == ExecState::Running);
+        f.exec.stop(now);
+        CHECK(f.machine.state() == ExecState::Stopped);
+    }
+    {
+        ExecFixture f;
+        f.load("VAR $i = 0\nWHILE $i < 2\n$i = $i + 1\nEND_WHILE\nSTRING a\n");
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed);
+        size_t first = f.sink.presses().size();
+        f.machine.apply(ExecEvent::Reset);
+        f.machine.apply(ExecEvent::BeginTransfer);
+        f.machine.apply(ExecEvent::TransferComplete);
+        f.runAll();
+        CHECK(f.machine.state() == ExecState::Completed && f.sink.presses().size() == first * 2);
+    }
+}
+
 static void testScriptStore() {
     ScriptStore s;
     std::string text = "STRING hello\nENTER\n";
@@ -521,6 +1001,8 @@ static void testConfig() {
     uint8_t v = 1;
     CHECK(applyConfigItem(c, CFG_LAYOUT, &v, 1) == ERR_NONE && c.layout == 1);
     v = 5;
+    CHECK(applyConfigItem(c, CFG_LAYOUT, &v, 1) == ERR_NONE && c.layout == 5);
+    v = 6;
     CHECK(applyConfigItem(c, CFG_LAYOUT, &v, 1) == ERR_INVALID_PARAM);
     uint8_t big[2] = {0xFF, 0xFF};
     CHECK(applyConfigItem(c, CFG_TYPING_DELAY, big, 2) == ERR_INVALID_PARAM);
@@ -947,6 +1429,10 @@ int main() {
     testParser();
     testStateMachine();
     testExecutor();
+    testExpressions();
+    testControlParsing();
+    testControlValidation();
+    testControlExecution();
     testScriptStore();
     testDebouncer();
     testConfig();

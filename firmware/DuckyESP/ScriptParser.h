@@ -6,10 +6,32 @@
 #include "Config.h"
 #include "KeyboardLayout.h"
 #include "Protocol.h"
+#include "ScriptExpression.h"
 
 namespace duckyesp {
 
-enum class CommandType : uint8_t { Nop, Text, TextLine, Delay, Key, Repeat };
+enum class CommandType : uint8_t {
+    Nop,
+    Text,
+    TextLine,
+    Delay,
+    Key,
+    Repeat,
+    DefaultDelay,
+    Hold,
+    Release,
+    ReleaseAll,
+    Var,
+    Assign,
+    If,
+    ElseIf,
+    Else,
+    EndIf,
+    While,
+    EndWhile
+};
+
+enum class ControlKind : uint8_t { None, If, ElseIf, Else, EndIf, While, EndWhile };
 
 struct Command {
     CommandType type;
@@ -19,6 +41,10 @@ struct Command {
     bool hasKey;
     const char* text;
     size_t textLen;
+    const char* expr;
+    size_t exprLen;
+    const char* name;
+    size_t nameLen;
 };
 
 struct ParseError {
@@ -40,9 +66,22 @@ struct ValidationReport {
 
 bool nextScriptLine(const char* text, size_t len, size_t& pos, const char*& line, size_t& lineLen);
 
-bool parseLine(const char* line, size_t len, Layout layout, bool repeatAllowed, Command& cmd, ParseError& err);
+bool parseLine(const char* line, size_t len, Layout layout, bool repeatAllowed, Command& cmd, ParseError& err,
+               const VariableTable* vars = nullptr);
+
+ControlKind classifyControl(const char* line, size_t len);
+
+bool parseVarHeader(const char* line, size_t len, const char*& name, size_t& nameLen, const char*& expr, size_t& exprLen);
+
+void collectVariables(const char* text, size_t len, VariableTable& vars);
+
+bool isControlCommand(CommandType type);
 
 void validateScript(const char* text, size_t len, Layout layout, ValidationReport& report);
+
+bool isBlockCommentStart(const char* line, size_t len);
+
+bool isBlockCommentEnd(const char* line, size_t len);
 
 size_t countScriptLines(const char* text, size_t len);
 

@@ -29,6 +29,7 @@ import com.duckyesp.app.R
 import com.duckyesp.app.ui.device.DeviceScreen
 import com.duckyesp.app.ui.editor.EditorScreen
 import com.duckyesp.app.ui.home.HomeScreen
+import com.duckyesp.app.ui.library.LibraryScreen
 import com.duckyesp.app.ui.scripts.ScriptsScreen
 import com.duckyesp.app.ui.settings.SettingsScreen
 
@@ -37,6 +38,7 @@ object Routes {
     const val SCRIPTS = "scripts"
     const val DEVICE = "device"
     const val SETTINGS = "settings"
+    const val LIBRARY = "library"
     const val EDITOR_ARG = "scriptId"
     const val EDITOR = "editor/{$EDITOR_ARG}"
 
@@ -96,7 +98,16 @@ fun AppNav() {
                 )
             }
             composable(Routes.SCRIPTS) {
-                ScriptsScreen(onOpenEditor = { navController.navigate(Routes.editor(it)) })
+                ScriptsScreen(
+                    onOpenEditor = { navController.navigate(Routes.editor(it)) },
+                    onOpenLibrary = { navController.navigate(Routes.LIBRARY) }
+                )
+            }
+            composable(Routes.LIBRARY) {
+                LibraryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenEditor = { navController.navigate(Routes.editor(it)) }
+                )
             }
             composable(Routes.DEVICE) { DeviceScreen() }
             composable(Routes.SETTINGS) { SettingsScreen() }
