@@ -1,5 +1,5 @@
 {
-  "tag": "v1.0.0",
+  "tag": "v1.0.1",
   "files": {
     "bootloader.bin": 20224,
     "partitions.bin": 3072,
