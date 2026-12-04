@@ -519,6 +519,24 @@ REPEAT 2</textarea>
 <div class="rm-act"><button class="btn ghost" type="button" id="rm-dlg-x">Cancel</button><button class="btn primary" type="submit" id="rm-dlg-ok">Authenticate</button></div>
 </form>
 </dialog>
+<dialog class="rm-dlg" id="pin-dlg" aria-labelledby="pin-dlg-t">
+<h3 id="pin-dlg-t">Pairing PIN</h3>
+<div class="note" id="pin-dlg-msg" role="status">Listening on the serial port at 115200 baud for the pairing PIN printed at boot...</div>
+<div id="pin-dlg-box" hidden style="margin:14px 0">
+<div style="font-size:12px;color:var(--dim)">Your DuckyESP pairing PIN</div>
+<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">
+<span id="pin-dlg-val" style="font:700 30px/1 var(--m);letter-spacing:.15em"></span>
+<button class="btn ghost" id="pin-dlg-copy" type="button">Copy</button>
+</div>
+</div>
+<pre class="rm-raw" id="pin-dlg-log" style="max-height:140px"></pre>
+<div class="rm-act"><button class="btn primary" type="button" id="pin-dlg-close">Close</button></div>
+</dialog>
+<dialog class="rm-dlg" id="browser-warn-dlg" aria-labelledby="bw-dlg-t">
+<h3 id="bw-dlg-t">Limited browser support</h3>
+<p class="note warn" id="bw-dlg-msg" role="status"></p>
+<div class="rm-act"><button class="btn primary" type="button" id="bw-dlg-ok">Got it</button></div>
+</dialog>
 </section>
 
 <div class="dotline" aria-hidden="true"></div>
@@ -612,7 +630,7 @@ const PARTS=[
 const OTA_ADDR=0xE000,OTA_SIZE=0x2000;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const files={},status={};
-let loader=null,transport=null,verified=false,busy=false,connected=false,tag='',latest='';
+let loader=null,transport=null,verified=false,busy=false,connected=false,tag='',latest='',lastPort=null;
 
 const burger=$('#burger'),menu=$('#menu');
 burger.addEventListener('click',()=>{const o=menu.classList.toggle('open');burger.setAttribute('aria-expanded',o)});
@@ -741,6 +759,7 @@ $('#info').hidden=true;logEl.textContent='';
 let port;
 try{port=await navigator.serial.requestPort()}
 catch(e){busy=false;setState('Idle');progress(0,'Waiting');note('No port selected.');ui();return}
+lastPort=port;
 try{
 transport=new esptooljs.Transport(port,false);
 loader=new esptooljs.ESPLoader({transport,baudrate:+$('#baud').value,romBaudrate:115200,terminal:term});
@@ -796,9 +815,11 @@ reportProgress:(i,w,t)=>{done[i]=sizes[i]*(w/t);progress(done.reduce((a,b)=>a+b,
 progress(100,'Restarting board');
 log('Flash complete. Restarting board...');
 try{await loader.after('hard_reset')}catch(e){}
+const pinPort=lastPort;
 await dropConnection();
 progress(100,'Done');setState('Done','ok');
 note('DuckyESP is flashed. The board restarted. If it did not, press RESET or replug it, then pair with the Android app.','ok');
+listenForPin(pinPort);
 }catch(e){
 log('Error: '+(e&&e.message?e.message:e));
 setState('Failed','bad');
@@ -813,6 +834,72 @@ if(busy)return;
 await dropConnection();
 $('#info').hidden=true;setState('Idle');progress(0,'Waiting');
 note('Disconnected.');ui();
+}
+
+const pinDlg=$('#pin-dlg'),pinMsg=$('#pin-dlg-msg'),pinBox=$('#pin-dlg-box'),pinVal=$('#pin-dlg-val'),pinLogEl=$('#pin-dlg-log'),pinCopyBtn=$('#pin-dlg-copy'),pinCloseBtn=$('#pin-dlg-close');
+let pinReader=null,pinPortRef=null,pinStop=false;
+async function stopPinListen(){
+pinStop=true;
+if(pinReader){try{await pinReader.cancel()}catch(e){}pinReader=null}
+if(pinPortRef){try{await pinPortRef.close()}catch(e){}pinPortRef=null}
+}
+pinCloseBtn.addEventListener('click',async()=>{await stopPinListen();if(pinDlg.open)pinDlg.close()});
+pinCopyBtn.addEventListener('click',async()=>{
+try{await navigator.clipboard.writeText(pinVal.textContent);pinCopyBtn.textContent='Copied'}
+catch(e){pinCopyBtn.textContent='Copy failed'}
+setTimeout(()=>{pinCopyBtn.textContent='Copy'},1500);
+});
+async function listenForPin(port){
+if(!port||!('serial'in navigator))return;
+pinBox.hidden=true;pinVal.textContent='';pinLogEl.textContent='';pinCopyBtn.textContent='Copy';
+pinMsg.textContent='Listening on the serial port at 115200 baud for the pairing PIN printed at boot...';
+pinMsg.className='note warn';
+pinStop=false;
+try{pinDlg.showModal()}catch(e){}
+await new Promise(r=>setTimeout(r,400));
+let acc='',found=false,opened=false;
+try{
+await port.open({baudRate:115200});
+opened=true;
+pinPortRef=port;
+const decoder=new TextDecoderStream();
+port.readable.pipeTo(decoder.writable).catch(()=>{});
+pinReader=decoder.readable.getReader();
+const deadline=Date.now()+9000;
+while(!pinStop){
+const remaining=deadline-Date.now();
+if(remaining<=0)break;
+let res;
+const timer=setTimeout(()=>{if(pinReader)pinReader.cancel().catch(()=>{})},remaining);
+try{res=await pinReader.read()}catch(e){clearTimeout(timer);break}
+clearTimeout(timer);
+if(res.done)break;
+acc+=res.value;
+pinLogEl.textContent=acc;pinLogEl.scrollTop=pinLogEl.scrollHeight;
+const m=/DuckyESP pairing PIN:\s*([0-9]{6})/.exec(acc);
+if(m){
+found=true;
+pinVal.textContent=m[1];
+pinBox.hidden=false;
+pinMsg.textContent='A new pairing PIN was printed at boot. Enter it in the DuckyESP app or on the Remote tab.';
+pinMsg.className='note ok';
+break;
+}
+}
+}catch(e){}
+if(!found&&!pinStop){
+if(!opened){
+pinMsg.textContent='The serial port could not be reopened to read the PIN. Press RESET on the board, then check its output in a serial monitor.';
+pinMsg.className='note bad';
+}else if(/Paired credentials loaded/.test(acc)){
+pinMsg.textContent='No new PIN was printed: this board already had stored pairing credentials, so its existing PIN still applies.';
+pinMsg.className='note warn';
+}else{
+pinMsg.textContent='No pairing PIN was seen on the serial port in time. See the raw log below, or reset the board and flash again with Erase entire flash first ticked.';
+pinMsg.className='note warn';
+}
+}
+await stopPinListen();
 }
 
 $('#bc').addEventListener('click',connect);
@@ -1559,6 +1646,22 @@ try{await navigator.clipboard.writeText(smTa.value);smMsg.textContent='Copied sc
 });
 $('#sm-clear').addEventListener('click',()=>{smTa.value='';smTa.focus();validateAndHighlight()});
 validateAndHighlight();
+
+(function(){
+const noSerial=!('serial'in navigator);
+const noBt=!btOk;
+if(!noSerial&&!noBt)return;
+const parts=[];
+if(noSerial)parts.push('the Web Flasher needs Web Serial');
+if(noBt)parts.push('the Remote tab needs Web Bluetooth');
+let msg='This browser does not support '+parts.join(' and ')+'. Use desktop Chrome, Edge or Opera over https or localhost';
+if(noBt&&!noSerial)msg+=' (Web Bluetooth also works in Chrome on Android)';
+msg+='. Safari and all iPhone and iPad browsers support neither.';
+$('#bw-dlg-msg').textContent=msg;
+const dlg=$('#browser-warn-dlg');
+$('#bw-dlg-ok').addEventListener('click',()=>{if(dlg.open)dlg.close()});
+try{dlg.showModal()}catch(e){}
+})();
 })();
 </script>
 </body>
