@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="./assets/DuckyESPlogo.png" alt="DuckyESP Logo" width="200">
+
+  <img src="./assets/DuckyESPlogo.png" alt="DuckyESP Logo" width="180">
+
   <h1>DuckyESP</h1>
-  <p>Wireless USB &amp; Bluetooth HID keyboard script runner for ESP32-S3, controlled from Android.</p>
+
+  <p><strong>Wireless USB &amp; Bluetooth HID script runner for ESP32-S3</strong></p>
+  <p>Write, manage, and run keyboard scripts from your Android phone.</p>
 
   <p>
+    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><img src="https://img.shields.io/github/v/release/CyberSecPwnerrr/DuckyESP?style=for-the-badge&label=release&color=2ea44f" alt="Latest Release"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/stargazers"><img src="https://img.shields.io/github/stars/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Stars"></a>
-    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><img src="https://img.shields.io/github/downloads/CyberSecPwnerrr/DuckyESP/total?style=for-the-badge&logo=github&color=1f2328" alt="Total Downloads"></a>
-    <a href="https://img.shields.io/badge/Clones-171-blue?style=for-the-badge"><img src="https://img.shields.io/badge/Clones-171-blue?style=for-the-badge" alt="Clones"></a>
-    <a href="https://img.shields.io/badge/Unique_Cloners-84-green?style=for-the-badge"><img src="https://img.shields.io/badge/Unique_Cloners-84-green?style=for-the-badge" alt="Unique Cloners"></a>
-    <a href="https://img.shields.io/badge/Views-150-orange?style=for-the-badge"><img src="https://img.shields.io/badge/Views-150-orange?style=for-the-badge" alt="Views"></a>
-    <a href="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge"><img src="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge" alt="Unique Visitors"></a>
-    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest"><img src="https://img.shields.io/github/v/release/CyberSecPwnerrr/DuckyESP?style=for-the-badge&color=2ea44f" alt="Latest Release"></a>
+    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><img src="https://img.shields.io/github/downloads/CyberSecPwnerrr/DuckyESP/total?style=for-the-badge&logo=github&color=1f2328" alt="Release Downloads"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/network/members"><img src="https://img.shields.io/github/forks/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Forks"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Issues"></a>
   </p>
@@ -19,176 +19,189 @@
     <img src="https://img.shields.io/badge/ESP32--S3-Firmware-E7352C?style=flat-square" alt="ESP32-S3">
     <img src="https://img.shields.io/badge/USB-Native%20HID-0969DA?style=flat-square" alt="USB Native HID">
     <img src="https://img.shields.io/badge/Bluetooth-BLE%20HID-0082FC?style=flat-square" alt="BLE HID">
-    <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android">
+    <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+">
     <img src="https://img.shields.io/badge/Web%20Flasher-WebSerial-8957E5?style=flat-square" alt="Web Flasher">
   </p>
 
   <br>
 
-  <img src="./assets/plugin.gif" alt="DuckyESP Plug-In Animation" width="480">
-  <br>
-  <sub>Yes i know the Gif is vibecoded But atleast it works</sub>
+  <img src="./assets/plugin.gif" alt="DuckyESP plugin animation" width="480">
+
+  <p><sub>A compact ESP32-S3-based keyboard scripting setup, managed from Android.</sub></p>
+
+  <p>
+    <a href="https://cybersecpwnerrr.github.io/DuckyESP/webflasher/"><strong>Web Flasher</strong></a> ·
+    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><strong>Download</strong></a> ·
+    <a href="#quick-setup"><strong>Quick Setup</strong></a> ·
+    <a href="#ducky-script-reference"><strong>Script Reference</strong></a>
+  </p>
+
 </div>
 
-<br>
+---
+
+## Overview
+
+DuckyESP turns an **ESP32-S3 board** into a programmable USB and Bluetooth HID keyboard, managed from your Android phone.
+
+Instead of removing a microSD card or editing scripts on a separate computer, connect to the board over Bluetooth and use the companion app to write, validate, save, and control DuckyScript-style scripts.
+
+### Output modes
+
+| Mode | Description |
+|---|---|
+| **USB HID** | Connect the ESP32-S3's native USB-OTG port to a computer and use it as a keyboard. |
+| **Bluetooth BLE HID** | Pair the board as a standard BLE HID keyboard (`0x1812`) with a compatible PC, Mac, tablet, or phone. |
+
+> **Status note:** The Web Flasher remote-control feature is still being worked on. DuckyESP currently targets PCs; phone-as-target support is not implemented.
 
 ## Demo
 
 <div align="center">
-  <img src="./assets/Demo.gif" alt="DuckyESP Demo" width="720">
-  <br>
-  <sub>Full 1080p video: <a href="./assets/Demo.mp4">assets/Demo.mp4</a> | <a href="https://cybersecpwnerrr.github.io/DuckyESP/webflasher/#demo">Watch on Website</a></sub>
+  <img src="./assets/Demo.gif" alt="DuckyESP application demo" width="720">
+  <p><sub>Full 1080p demo: <a href="./assets/Demo.mp4">assets/Demo.mp4</a> · <a href="https://cybersecpwnerrr.github.io/DuckyESP/webflasher/#demo">Watch on the website</a></sub></p>
 </div>
-
----
-
-## IMPORTANT NOTICE
-Added Remote To The WebFlasher To Control The DuckyESP BUT I couldnt get it working so Soon i hope ill manage to fix it!
-DuckyESP Only Works For PCs As For Now i Dont Know How To Implement it So it Works On Phones Aswell. Sorry Guys!
-I Hope You Still Love This Project So Stay Tuned!
-
-## About
-
-DuckyESP turns an ESP32-S3 board into a programmable USB and Bluetooth keyboard that you manage from your Android phone.
-
-Normally with a USB Rubber Ducky, you have to pull out the microSD card, edit a file on your PC, put it back in, and plug it back into the target. With this, your phone connects to the ESP32-S3 over BLE so you can write, check, store, and trigger DuckyScript payloads straight from the app.
-
-The board supports two output modes:
-
-- **USB Mode** - Plug the native USB-OTG port into a computer and it acts like a normal physical USB keyboard.
-- **Bluetooth Mode** - The ESP32-S3 advertises itself as a standard BLE HID keyboard (`0x1812`), so you can pair it wirelessly with any PC, Mac, tablet, or phone.
-
----
-
-## Install & Flash
-
-### Option 1: Web Flasher (No Setup Needed)
-
-If you have Chrome, Edge, or Opera, you can flash the ESP32-S3 straight from your browser without installing Arduino IDE or PlatformIO:
-
-**[Open DuckyESP Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/)**
-
-### Option 2: Manual Downloads
-
-All compiled binaries are on the [Releases page](https://github.com/CyberSecPwnerrr/DuckyESP/releases) and inside [`releases/`](./releases):
-
-| File | What it is |
-| :--- | :--- |
-| [`releases/DuckyESP.apk`](./releases/DuckyESP.apk) | Android app (Android 8.0+) |
-| [`releases/firmware-esp32s3.bin`](./releases/firmware-esp32s3.bin) | ESP32-S3 firmware binary |
-| [`releases/bootloader.bin`](./releases/bootloader.bin) | Bootloader binary |
-| [`releases/partitions.bin`](./releases/partitions.bin) | Partition table binary |
-
----
 
 ## Features
 
-- **USB + Bluetooth HID** - Switch between wired USB-OTG and wireless BLE keyboard mode from the app. You can also change the advertised Bluetooth device name and kick paired hosts at any time.
-- **PIN-Protected Pairing** - The app pairs with the ESP32-S3 using a 6-digit PIN (PBKDF2-HMAC-SHA256 + AES-GCM via Android Keystore) so nobody else nearby can connect and run scripts on your board.
-- **Hardware Kill Switch** - Wire a push button between `GPIO 4` and `GND` to immediately halt any running script and release all pressed keys.
-- **Android Companion App** - Built-in script editor with syntax highlighting, undo/redo, search, syntax validation, live Start/Pause/Resume/Stop/Abort controls, and EN-US / DE-DE keyboard layout support.
+- **USB and Bluetooth HID** — Switch between wired USB-OTG and wireless BLE keyboard mode from the app.
+- **Device naming and host control** — Change the advertised Bluetooth name and disconnect paired hosts.
+- **PIN-protected pairing** — Pair using a 6-digit PIN, with PBKDF2-HMAC-SHA256 and AES-GCM through Android Keystore.
+- **Android companion app** — Edit scripts with syntax highlighting, undo/redo, search, and syntax validation.
+- **Script controls** — Start, pause, resume, stop, and abort scripts from the app.
+- **Keyboard layouts** — EN-US and DE-DE layout support.
+- **Hardware kill switch** — Optional button connected between `GPIO 4` and `GND` to halt a running script and release pressed keys.
+- **Browser-based flashing** — Flash supported firmware through WebSerial in a compatible desktop browser.
 
----
+## Install & Flash
+
+### Option 1 — Web Flasher
+
+Flash the ESP32-S3 from a supported desktop browser without setting up Arduino IDE or PlatformIO.
+
+**[Launch the DuckyESP Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/)**
+
+Compatible browsers include Chrome, Edge, and Opera with WebSerial support.
+
+### Option 2 — Download files manually
+
+Prebuilt files are available from the [GitHub Releases page](https://github.com/CyberSecPwnerrr/DuckyESP/releases) and in the repository's [`releases/`](./releases) folder.
+
+| File | Purpose |
+|---|---|
+| [`DuckyESP.apk`](./releases/DuckyESP.apk) | Android companion app (Android 8.0+) |
+| [`firmware-esp32s3.bin`](./releases/firmware-esp32s3.bin) | ESP32-S3 firmware |
+| [`bootloader.bin`](./releases/bootloader.bin) | Bootloader |
+| [`partitions.bin`](./releases/partitions.bin) | Partition table |
 
 ## Hardware & Wiring
 
-Any **ESP32-S3** dev board with a native USB-OTG port works (ESP32-S3-DevKitC-1, Waveshare ESP32-S3, Freenove ESP32-S3, etc.).
+Use an **ESP32-S3 development board with a native USB-OTG port**, such as an ESP32-S3-DevKitC-1, Waveshare ESP32-S3, or Freenove ESP32-S3.
 
 <div align="center">
-  <img src="./assets/wiring-diagram.png" alt="DuckyESP Wiring Diagram" width="720">
+  <img src="./assets/wiring-diagram.png" alt="DuckyESP wiring diagram" width="720">
 </div>
 
-- **Native USB (GPIO 19 / 20)** - Goes to the target PC for USB HID keystrokes.
-- **UART / COM** - Connects to your PC for flashing and reading serial output (`115200` baud).
-- **Abort Button (optional)** - Momentary switch between `GPIO 4` and `GND`.
-
----
+| Connection | Purpose |
+|---|---|
+| **Native USB (GPIO 19 / 20)** | Connects to the target PC for USB HID keystrokes. |
+| **UART / COM** | Used for flashing and serial output at `115200` baud. |
+| **Abort button (optional)** | Momentary switch between `GPIO 4` and `GND`. |
 
 ## Quick Setup
 
-### 1. Flash the Board
+### 1. Flash the board
 
-**Using the Web Flasher:**
-1. Open [the Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/) in Chrome or Edge.
-2. Plug the ESP32-S3 into your PC via the **UART** port.
-3. Click **Connect**, pick the serial port, and click **Flash**.
-4. Open the serial monitor at `115200` baud to see the 6-digit pairing PIN.
+**Using the Web Flasher**
 
-**Using Arduino IDE 2.x:**
+1. Open the [Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/) in Chrome or Edge.
+2. Connect the ESP32-S3 to your PC through its UART port.
+3. Click **Connect**, select the serial port, and click **Flash**.
+4. Open a serial monitor at `115200` baud to view the 6-digit pairing PIN.
+
+**Using Arduino IDE 2.x**
+
 1. Install the **esp32 by Espressif** board package (v3.x).
-2. Set the board options:
+2. Configure the board:
    - **Board:** `ESP32S3 Dev Module`
    - **USB Mode:** `USB-OTG (TinyUSB)`
    - **USB CDC On Boot:** `Disabled`
    - **Upload Mode:** `UART0 / Hardware CDC`
-   - **Partition Scheme:** `Default 4MB with spiffs` (or any scheme with NVS)
-3. Open `firmware/DuckyESP/DuckyESP.ino` and upload.
-4. Open the Serial Monitor at `115200` baud to get your 6-digit PIN.
+   - **Partition Scheme:** `Default 4MB with spiffs` (or another scheme with NVS)
+3. Open `firmware/DuckyESP/DuckyESP.ino` and upload it.
+4. Open the Serial Monitor at `115200` baud to retrieve the 6-digit PIN.
 
-### 2. Install the App
+### 2. Install and pair the Android app
 
-1. Grab [`DuckyESP.apk`](./releases/DuckyESP.apk) from [Releases](https://github.com/CyberSecPwnerrr/DuckyESP/releases) and install it on your phone, or push it over ADB:
+1. Download [`DuckyESP.apk`](./releases/DuckyESP.apk) from the repository or the [Releases page](https://github.com/CyberSecPwnerrr/DuckyESP/releases).
+2. Install the APK. Alternatively, install it with ADB:
+
    ```bash
    adb install -r releases/DuckyESP.apk
    ```
-2. Open the app and grant Bluetooth permissions.
-3. Go to **Device** -> **Scan**, pick **DuckyESP**, and enter the 6-digit PIN from the serial monitor.
 
-### 3. Run a Payload
+3. Open the app and grant Bluetooth permissions.
+4. Go to **Device → Scan**, select **DuckyESP**, and enter the PIN shown in the serial monitor.
 
-**USB Mode:**
-1. Select **USB** on the Home screen and pick a script in **Scripts**.
-2. Plug the ESP32-S3's native USB port into the target PC.
-3. Wait for the status to turn green ("USB keyboard ready") and press **Start**.
+### 3. Run a script
 
-**Bluetooth Mode:**
+**USB mode**
+
+1. Select **USB** on the app's Home screen and choose a script under **Scripts**.
+2. Connect the ESP32-S3's native USB port to the computer you are authorized to test.
+3. Wait for the status to show **USB keyboard ready**, then press **Start**.
+
+**Bluetooth mode**
+
 1. Select **Bluetooth** on the Home screen.
-2. Set a keyboard name (e.g. `DuckyESP Keyboard`) and tap **Apply name**.
-3. Pair with it from the target device's Bluetooth settings.
-4. Once it shows up under **Connected computers** in the app, tap **Start**. Use **Kick** to drop and unpair a host whenever you want.
-
----
+2. Set a keyboard name and tap **Apply name**.
+3. Pair with the board from the computer's Bluetooth settings.
+4. When it appears under **Connected computers** in the app, tap **Start**. Use **Kick** to disconnect a host.
 
 ## DuckyScript Reference
 
 | Command | Example | Description |
-| :--- | :--- | :--- |
-| `REM` | `REM test script` | Comment, ignored at runtime |
+|---|---|---|
+| `REM` | `REM test script` | Comment; ignored at runtime |
 | `STRING` | `STRING hello` | Types text using the active layout |
 | `STRINGLN` | `STRINGLN hello` | Types text followed by Enter |
-| `DELAY` | `DELAY 500` | Pauses for the given milliseconds |
+| `DELAY` | `DELAY 500` | Pauses for the specified milliseconds |
 | `REPEAT` | `REPEAT 3` | Repeats the previous command `n` times |
-| Special Keys | `ENTER`, `ESCAPE`, `TAB`, `SPACE`, `BACKSPACE`, `DELETE`, `HOME`, `END`, `PAGEUP`, `PAGEDOWN`, `INSERT`, `CAPSLOCK`, `MENU`, `APP` | Single key press |
-| Arrow Keys | `UP`, `DOWN`, `LEFT`, `RIGHT` | Arrow keys |
-| Function Keys | `F1` - `F12` | Function keys |
-| Modifiers | `CTRL`, `SHIFT`, `ALT`, `GUI` / `WINDOWS` | Key combinations (e.g. `GUI r`, `CTRL ALT DELETE`) |
+| Special keys | `ENTER`, `ESCAPE`, `TAB`, `SPACE`, `BACKSPACE`, `DELETE`, `HOME`, `END`, `PAGEUP`, `PAGEDOWN`, `INSERT`, `CAPSLOCK`, `MENU`, `APP` | Presses a single key |
+| Arrow keys | `UP`, `DOWN`, `LEFT`, `RIGHT` | Arrow key input |
+| Function keys | `F1`–`F12` | Function key input |
+| Modifiers | `CTRL`, `SHIFT`, `ALT`, `GUI` / `WINDOWS` | Key combinations, such as `GUI r` or `CTRL ALT DELETE` |
 
----
+## Build from Source
 
-## Building from Source
+### Firmware (PlatformIO)
 
-**Firmware (PlatformIO):**
 ```bash
 cd firmware
 python -m platformio run -e esp32-s3
 ```
 
-**Android App (Gradle):**
+### Android app (Gradle)
+
 ```bash
 ./gradlew assembleDebug
 ```
-Output APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-Unit tests:
+Debug APK output:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Run unit tests:
+
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
----
+## Repository Layout
 
-## Repo Layout
-
-```
+```text
 DuckyESP/
 ├── .github/workflows/    # Syncs release .bin files into webflasher/firmware/
 ├── app/                  # Android app (Kotlin / Jetpack Compose)
@@ -199,14 +212,41 @@ DuckyESP/
 ├── webflasher/           # WebSerial ESP32-S3 flasher hosted on GitHub Pages
 ├── docs/                 # BLE GATT protocol spec and docs
 ├── gradle/               # Gradle wrapper
-├── releases/             # Pre-built APK and firmware binaries
-└── tools/                # Keyboard layout generator and helper scripts
+├── releases/              # Pre-built APK and firmware binaries
+└── tools/                 # Keyboard layout generator and helper scripts
 ```
+
+## Safety & Responsible Use
+
+DuckyESP is intended for **authorized testing, personal automation, and accessibility use** on hardware you own or have permission to test.
+
+Only run scripts on devices and systems where you have permission. Keep the board disconnected or disable it when it is not in use.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Open an issue describing the bug or feature idea.
+2. Fork the repository and create a branch.
+3. Build and test your changes.
+4. Open a pull request explaining what changed and why.
+
+Plugins and helper tools are also useful ways to contribute—share a folder containing a `plugin.toml` along with a short description.
+
+## Support the Project
+
+DuckyESP is an independent open-source project. If you find it useful, consider giving the repository a ⭐ on GitHub. Stars help other people discover the project and encourage continued development.
+
+Support is optional; the project remains free to use.
+
+## License
+
+See the [LICENSE](LICENSE) file for license terms.
 
 ---
 
-## Disclaimer
+<div align="center">
 
-For authorized testing, personal automation, and accessibility use on hardware you own or have permission to test. Unplug or disable it when you're not using it.
+  **DuckyESP** · [GitHub](https://github.com/CyberSecPwnerrr/DuckyESP) · [Releases](https://github.com/CyberSecPwnerrr/DuckyESP/releases) · [Web Flasher](https://cybersecpwnerrr.github.io/DuckyESP/webflasher/)
 
-If you find DuckyESP useful, consider giving the repository a ⭐ on GitHub. Stars help others discover the project and support continued development.
+</div>
