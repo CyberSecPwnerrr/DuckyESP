@@ -6,9 +6,13 @@
   <p>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/stargazers"><img src="https://img.shields.io/github/stars/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Stars"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases"><img src="https://img.shields.io/github/downloads/CyberSecPwnerrr/DuckyESP/total?style=for-the-badge&logo=github&color=1f2328" alt="Total Downloads"></a>
+    <a href="https://img.shields.io/badge/Clones-171-blue?style=for-the-badge"><img src="https://img.shields.io/badge/Clones-171-blue?style=for-the-badge" alt="Clones"></a>
+    <a href="https://img.shields.io/badge/Unique_Cloners-84-green?style=for-the-badge"><img src="https://img.shields.io/badge/Unique_Cloners-84-green?style=for-the-badge" alt="Unique Cloners"></a>
+    <a href="https://img.shields.io/badge/Views-150-orange?style=for-the-badge"><img src="https://img.shields.io/badge/Views-150-orange?style=for-the-badge" alt="Views"></a>
+    <a href="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge"><img src="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge" alt="Unique Visitors"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest"><img src="https://img.shields.io/github/v/release/CyberSecPwnerrr/DuckyESP?style=for-the-badge&color=2ea44f" alt="Latest Release"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/network/members"><img src="https://img.shields.io/github/forks/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Forks"></a>
-    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Issues"></a>
+    a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Issues"></a>
   </p>
 
   <p>
