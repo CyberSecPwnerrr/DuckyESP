@@ -12,7 +12,7 @@
     <a href="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge"><img src="https://img.shields.io/badge/Unique_Visitors-6-purple?style=for-the-badge" alt="Unique Visitors"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/releases/latest"><img src="https://img.shields.io/github/v/release/CyberSecPwnerrr/DuckyESP?style=for-the-badge&color=2ea44f" alt="Latest Release"></a>
     <a href="https://github.com/CyberSecPwnerrr/DuckyESP/network/members"><img src="https://img.shields.io/github/forks/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Forks"></a>
-    a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Issues"></a>
+    <a href="https://github.com/CyberSecPwnerrr/DuckyESP/issues"><img src="https://img.shields.io/github/issues/CyberSecPwnerrr/DuckyESP?style=for-the-badge&logo=github&color=1f2328" alt="GitHub Issues"></a>
   </p>
 
   <p>
@@ -208,3 +208,5 @@ DuckyESP/
 ## Disclaimer
 
 For authorized testing, personal automation, and accessibility use on hardware you own or have permission to test. Unplug or disable it when you're not using it.
+
+If you find DuckyESP useful, consider giving the repository a ⭐ on GitHub. Stars help others discover the project and support continued development.
